@@ -260,7 +260,9 @@ describe('trySwap', () => {
     await trySwap(sourceCell, targetCell);
 
     expect(gameState.movesLeft).toBe(0);
-    expect(levelOutcomesMock.handleLevelLose).toHaveBeenCalled();
+    // With the keep-going offer, handleLevelLose is not called immediately.
+    // The player chooses Keep Going or End Level in the dialog.
+    expect(levelOutcomesMock.handleLevelLose).not.toHaveBeenCalled();
   });
 
   test('calls handleLevelWin when all objectives reach zero', async () => {
@@ -287,6 +289,16 @@ describe('trySwap', () => {
       <div id="restartLevelModal"></div>
       <button id="confirmRestartBtn"></button>
       <button id="confirmNextLevelBtn"></button>
+      <div id="keepGoingModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="keepGoingTitle" aria-describedby="keepGoingDescription">
+        <div class="modal-content" style="text-align:center;">
+          <h2 id="keepGoingTitle">Keep Going?</h2>
+          <p id="keepGoingDescription">You've run out of moves. Keep going with +5 moves or end the level?</p>
+          <div class="modal-actions">
+            <button id="keepGoingKeepBtn">Keep Going (+5 moves)</button>
+            <button id="keepGoingEndBtn">End the Level</button>
+          </div>
+        </div>
+      </div>
     `;
 
     Object.assign(gameState, {
@@ -307,7 +319,9 @@ describe('trySwap', () => {
     await trySwap(sourceCell, targetCell);
 
     expect(gameState.movesLeft).toBe(0);
-    expect(levelOutcomesMock.handleLevelLose).toHaveBeenCalled();
+    // With the keep-going offer, handleLevelLose is not called immediately.
+    // The player chooses Keep Going or End Level in the dialog.
+    expect(levelOutcomesMock.handleLevelLose).not.toHaveBeenCalled();
     expect(levelOutcomesMock.handleLevelWin).not.toHaveBeenCalled();
     expect(gameState.isResolving).toBe(false);
   });

@@ -88,6 +88,8 @@ export function saveHighestLevel(level) {
 export function saveGameProgress(gameState, boardState) {
   const parsed = readStore();
 
+  const existingKeepGoing = parsed.savedProgress?.keepGoingUsed;
+
   parsed.savedProgress = {
     level: gameState.level,
     lives: gameState.lives,
@@ -96,7 +98,8 @@ export function saveGameProgress(gameState, boardState) {
     movesLeft: gameState.movesLeft,
     timer: gameState.timer,
     boardState: boardState,
-    timestamp: Date.now()
+    timestamp: Date.now(),
+    keepGoingUsed: existingKeepGoing
   };
 
   // Save objective counters (e.g., violinLeft, pianoLeft, etc.)
@@ -117,7 +120,8 @@ export function saveLevelStart(level, lives, totalScore, timerMode) {
   const progress = {
     level, lives, score: 0, totalScore,
     movesLeft: config.moves,
-    timer: config.timer * (TIMER_MODES[timerMode] || TIMER_MODES.normal).factor
+    timer: config.timer * (TIMER_MODES[timerMode] || TIMER_MODES.normal).factor,
+    keepGoingUsed: false
   };
   config.objectives.forEach(({ label, count }) => {
     progress[label + 'Left'] = count;

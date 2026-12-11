@@ -32,6 +32,7 @@ import {
 import { wireUpCellEvents } from './events.js';
 import { boardEventHandlers } from './boardEventHandlers.js';
 import { autoSaveProgress } from './gameController.js';
+import { readStore } from './storage.js';
 import { announce } from './utils.js';
 
 // These will be injected from script.js
@@ -180,6 +181,10 @@ export async function trySwap(sourceCell, targetCell) {
     // gets its win check first, even when it used the final move.
     const timedOut = gameState.timerMode !== 'off' && gameState.timer <= 0;
     if (gameState.movesLeft <= 0 || timedOut) {
+      if (!timedOut && !isKeepGoingUsed()) {
+        showKeepGoingModal();
+        return;
+      }
       const { handleLevelLose } = await import('./levelOutcomes.js');
       if (gameState.levelComplete) return;
       const restartLevelModal = document.getElementById('restartLevelModal');
@@ -585,6 +590,41 @@ function showScorePopup(points, cells, type = 'score', comboLevel = 1) {
     popup.remove();
   }, 700);
 }
+
+
+function isKeepGoingUsed() {
+  try {
+    const store = readStore();
+    return store.savedProgress?.keepGoingUsed === true;
+  } catch {
+    return false;
+  }
+}
+
+
+function showKeepGoingModal() {
+  const modal = document.getElementById('keepGoingModal');
+  if (modal) {
+    modal.classList.remove('hidden');
+    const keepGoingKeepBtn = document.getElementById('keepGoingKeepBtn');
+    const keepGoingEndBtn = document.getElementById('keepGoingEndBtn');
+    if (keepGoingKeepBtn) {
+      keepGoingKeepBtn.focus();
+    }
+    announce(
+      'You have run out of moves. Choose Keep Going with +5 moves or End the Level.'
+    );
+  }
+}
+
+
+function hideKeepGoingModal() {
+  const modal = document.getElementById('keepGoingModal');
+  if (modal) {
+    modal.classList.add('hidden');
+  }
+}
+
 
 export {
   getComboLevel,

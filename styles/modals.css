@@ -170,6 +170,19 @@
    MODAL CUSTOMIZATION
    ========================= */
 
+#keepGoingModal .modal-content {
+  background: linear-gradient(180deg, #ffffff 0%, #f0edff 100%);
+  border: 2px solid #cfc4ff;
+  margin: auto;
+  padding: 32px 24px 24px 24px;
+  border-radius: 16px;
+  width: 90vw;
+  max-width: 400px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.2);
+  position: relative;
+  text-align: center;
+}
+
 #confirmHomeModal .modal-content,
 #nextLevelModal .modal-content,
 #restartLevelModal .modal-content,
