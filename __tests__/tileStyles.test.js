@@ -1,0 +1,34 @@
+import fs from 'fs';
+import path from 'path';
+
+describe('tile colour and board separation styles', () => {
+  const css = fs.readFileSync(path.resolve(__dirname, '..', 'styles', 'game.css'), 'utf8');
+
+  const expectedVars = [
+    '--tile-violin',
+    '--tile-piano',
+    '--tile-trumpet',
+    '--tile-drum',
+    '--tile-saxophone',
+    '--tile-musicalnote',
+  ];
+
+  test.each(expectedVars)('defines %s in :root and uses it on its tile class', (varName) => {
+    const rootMatch = css.match(/:root\s*\{([^}]*)\}/);
+    expect(rootMatch).not.toBeNull();
+    expect(rootMatch[1]).toMatch(new RegExp(`${varName}\\s*:\\s*#[0-9a-fA-F]{6}`));
+
+    const cls = varName.replace('--tile-', '.cell-');
+    expect(css).toMatch(new RegExp(`${cls}\\s*\\{[^}]*background:\\s*var\\(${varName}\\)`));
+  });
+
+  test('separates tiles from the board with a tinted board background and tile borders', () => {
+    const boardRule = css.match(/#gameBoard\s*\{([^}]*)\}/);
+    expect(boardRule).not.toBeNull();
+    expect(boardRule[1]).not.toMatch(/background-color:\s*#fff\b/);
+
+    const cellRule = css.match(/\.cell\s*\{([^}]*)\}/);
+    expect(cellRule).not.toBeNull();
+    expect(cellRule[1]).toMatch(/border:\s*[^;]*var\(--tile-border\)/);
+  });
+});

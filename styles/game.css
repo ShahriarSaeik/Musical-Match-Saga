@@ -5,6 +5,14 @@
 
 :root {
   --board-max-width: 420px;
+  --board-bg: #d8cef2;
+  --tile-border: rgba(45, 27, 105, 0.22);
+  --tile-violin: #f472b6;
+  --tile-piano: #bae6fd;
+  --tile-trumpet: #fef9c3;
+  --tile-drum: #28c788;
+  --tile-saxophone: #747ef5;
+  --tile-musicalnote: #fdba74;
 }
 
 /* =========================
@@ -44,13 +52,14 @@
   width: min(90vw, 100cqmin, var(--board-max-width));
   height: min(90vw, 100cqmin, var(--board-max-width));
   margin: 0 auto;
-  padding: 0;
+  padding: 6px;
+  box-sizing: border-box;
   position: relative;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
-  background-color: #fff;
-  border: 2px solid #d6c8f7;
+  background-color: var(--board-bg);
+  border: 2px solid #b9a8e8;
   border-radius: 22px;
 }
 
@@ -105,6 +114,7 @@ body:has(.container.game-active) .site-footer {
   touch-action: none;
   cursor: pointer;
   border-radius: 16px;
+  border: 1.5px solid var(--tile-border);
   background-color: #fff;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
@@ -122,24 +132,24 @@ body:has(.container.game-active) .site-footer {
   box-shadow: 0 2px 6px rgba(108, 92, 231, 0.3);
 }
 
-/* Subtle, accessible symbol backgrounds */
+/* Distinct symbol backgrounds spaced in hue and lightness */
 .cell-violin {
-  background: #ffe5ec;
+  background: var(--tile-violin);
 }
 .cell-piano {
-  background: #e5f0ff;
+  background: var(--tile-piano);
 }
 .cell-trumpet {
-  background: #fff9e5;
+  background: var(--tile-trumpet);
 }
 .cell-drum {
-  background: #e5fff0;
+  background: var(--tile-drum);
 }
 .cell-saxophone {
-  background: #f3e5ff;
+  background: var(--tile-saxophone);
 }
 .cell-musicalnote {
-  background: #f0f0ff;
+  background: var(--tile-musicalnote);
 }
 
 .cell.selected {
@@ -172,7 +182,8 @@ body:has(.container.game-active) .site-footer {
 }
 
 .cell.matched {
-  background-color: #8fd3a8;
+  background-color: #bbf7d0;
+  box-shadow: inset 0 0 0 2.5px #15803d;
   transform: scale(1.15);
   transition: transform 0.2s, background-color 0.2s;
 }
@@ -198,23 +209,25 @@ body:has(.container.game-active) .site-footer {
 }
 
 .cell-special-row-clear {
-  box-shadow: inset 0 0 0 2.5px #6c5ce7, 0 0 8px rgba(108, 92, 231, 0.4);
+  box-shadow: inset 0 0 0 2.5px #2d1b69, 0 0 8px rgba(45, 27, 105, 0.4);
 }
 
 .cell-special-row-clear::before {
   content: "↔";
   content: "↔" / "";
-  background: #6c5ce7;
+  background: #2d1b69;
+  border: 1.5px solid #fff;
 }
 
 .cell-special-col-clear {
-  box-shadow: inset 0 0 0 2.5px #0f766e, 0 0 8px rgba(15, 118, 110, 0.4);
+  box-shadow: inset 0 0 0 2.5px #065f46, 0 0 8px rgba(6, 95, 70, 0.4);
 }
 
 .cell-special-col-clear::before {
   content: "↕";
   content: "↕" / "";
-  background: #0f766e;
+  background: #065f46;
+  border: 1.5px solid #fff;
 }
 
 .cell-special-color-bomb {
@@ -226,6 +239,7 @@ body:has(.container.game-active) .site-footer {
   content: "★";
   content: "★" / "";
   background: #b45309;
+  border: 1.5px solid #fff;
 }
 
 .cell.selected.cell-special {
@@ -233,16 +247,16 @@ body:has(.container.game-active) .site-footer {
 }
 
 .cell:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 3px solid #2d1b69;
   outline-offset: 2px;
   z-index: 2;
-  box-shadow: 0 0 0 3px #ede7fa;
+  box-shadow: 0 0 0 3px #fff;
 }
 
 /* Keep the selection ring when the tile also has the keyboard focus ring.
    Focus is drawn outside the tile, selection inside it. */
 .cell.selected:focus-visible {
-  box-shadow: inset 0 0 0 3px #2d1b69, 0 0 0 3px #ede7fa;
+  box-shadow: inset 0 0 0 3px #2d1b69, 0 0 0 3px #fff;
 }
 
 /* Forced colours drop backgrounds and box shadows, so show the selection
