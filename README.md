@@ -167,8 +167,10 @@ Musical-Match-Saga/
 ├── index.html                    # the game page
 ├── privacy.html                  # privacy policy (no data collected; progress stays in your browser)
 ├── accessibility.html            # accessibility statement
+├── 404.html                      # page shown for addresses that don't exist
 ├── manifest.json                 # web app manifest (name, icons, theme colour)
 ├── .babelrc                      # Babel config so Jest can run ES modules
+├── .gitignore                    # files Git should not track
 ├── eslint.config.js              # linting rules
 ├── jest.config.js                # test configuration
 ├── package.json                  # dev dependencies and scripts
