@@ -46,6 +46,10 @@ jest.mock('../src/board.js', () => ({
 jest.mock('../src/timer.js', () => ({
   startTimer: jest.fn(),
   stopTimer: jest.fn(),
+  // Real modal pause and resume, so a reopened Keep Going dialog records and
+  // restores the timer state exactly as the game does.
+  pauseTimerForModal: jest.requireActual('../src/timer.js').pauseTimerForModal,
+  resumeTimerAfterModal: jest.requireActual('../src/timer.js').resumeTimerAfterModal,
 }));
 
 jest.mock('../src/events.js', () => ({
@@ -433,7 +437,7 @@ describe('gameController flow', () => {
     boardState: validBoard(),
   });
 
-  test.each(Object.keys(TIMER_MODES))('continueGame restores a fresh zero-move save in timer mode %s', timerMode => {
+  test.each(Object.keys(TIMER_MODES))('continueGame reopens the Keep Going dialog for a zero-move save in timer mode %s', timerMode => {
     gameState.timerMode = timerMode;
     storageMock.loadGameProgress.mockReturnValueOnce({ ...goodSave(), movesLeft: 0 });
 
@@ -444,12 +448,13 @@ describe('gameController flow', () => {
     expect(gameState.score).toBe(40);
     expect(gameState.totalScore).toBe(100);
     expect(gameState.movesLeft).toBe(0);
+    // The Keep Going dialog reopens with the timer paused instead of
+    // resuming play at 0 moves.
+    expect(gameState.timerActive).toBe(false);
     if (timerMode === 'off') {
       expect(gameState.timer).toBe(0);
-      expect(gameState.timerActive).toBe(true);
     } else {
       expect(gameState.timer).toBe(20);
-      expect(gameState.timerActive).toBe(true);
     }
     // loadObjectives sets betaLeft from config, then saved objectives overwrite it to 1
     expect(gameState.betaLeft).toBe(1);
@@ -524,6 +529,51 @@ describe('gameController flow', () => {
     // without the repair path, so no save-failed notice is shown.
     expect(dom.saveFailedNotice.textContent).toBe('');
     expect(dom.saveFailedNotice.classList.contains('hidden')).toBe(true);
+  });
+
+  test('continueGame reopens the Keep Going dialog for a zero-move save when the tab was closed mid-dialog', () => {
+    const modal = document.createElement('div');
+    modal.id = 'keepGoingModal';
+    modal.classList.add('hidden');
+    const keepBtn = document.createElement('button');
+    keepBtn.id = 'keepGoingKeepBtn';
+    modal.appendChild(keepBtn);
+    document.body.appendChild(modal);
+    // A level screen in the document, so a focus change would be visible.
+    document.body.appendChild(dom.levelDisplay);
+    try {
+      gameState.timerMode = 'off';
+      storageMock.loadGameProgress.mockReturnValue({ ...goodSave(), movesLeft: 0 });
+
+      continueGame();
+
+      expect(gameState.movesLeft).toBe(0);
+      expect(modal.classList.contains('hidden')).toBe(false);
+      // The reopened dialog owns the focus: continueGame() must not move it to
+      // the level screen, or keyboard and screen-reader users leave the window.
+      expect(document.activeElement).toBe(keepBtn);
+      // The save was taken with the dialog open, so the timer counts as running
+      // behind it; without this Keep Going leaves every swap rejected.
+      expect(gameState.modalWasRunning).toBe(true);
+      expect(gameState.timerActive).toBe(false);
+
+      // The player chooses Keep Going, the way src/script.js handles the click:
+      // +5 moves, then resume with the state recorded when the dialog reopened.
+      gameState.movesLeft += 5;
+      gameState.keepGoingUsed = true;
+      modal.classList.add('hidden');
+      const wasRunning = gameState.modalWasRunning;
+      gameState.modalWasRunning = false;
+      timerMock.resumeTimerAfterModal(gameState, wasRunning, jest.fn());
+
+      // Swaps are playable again: trySwap() rejects a move unless timerActive
+      // is true and moves remain, and No timer levels rely on the same flag.
+      expect(gameState.timerActive).toBe(true);
+      expect(gameState.movesLeft).toBe(5);
+    } finally {
+      modal.remove();
+      dom.levelDisplay.remove();
+    }
   });
 
   test.each([

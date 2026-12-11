@@ -624,5 +624,6 @@ export {
   getComboBonus,
   updateScoreAndObjectives,
   checkWinCondition,
-  showScorePopup
+  showScorePopup,
+  showKeepGoingModal
 };

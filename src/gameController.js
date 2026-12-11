@@ -22,7 +22,8 @@ import { BOARD_SIZE, SYMBOLS, INITIAL_LIVES, TIMER_MODES } from './constants.js'
 import { gameState, isObjectiveKey, setSelectedCell, resetGameState } from './gameState.js';
 import { handleLevelLose } from './levelOutcomes.js';
 import { setGameBoardRef, boardEventHandlers } from './boardEventHandlers.js';
-import { startTimer, stopTimer } from './timer.js';
+import { startTimer, stopTimer, pauseTimerForModal } from './timer.js';
+import { showKeepGoingModal } from './boardController.js';
 import { wireUpCellEvents } from './events.js';
 import { showElement, hideElement, announce } from './utils.js';
 import { reportSaveFailureOnce, showNotice, clearProgressOrReport } from './saveFailureNotice.js';
@@ -436,7 +437,8 @@ export function restartGameFromBeginning() {
 }
 
 export function continueGame() {
-  continueSavedGame();
+  // A reopened Keep Going dialog owns the focus, so skip the level screen.
+  if (continueSavedGame()) return;
   focusLevelScreen();
 }
 
@@ -506,6 +508,21 @@ function continueSavedGame() {
   
   // Update UI
   renderLevel(config);
+
+  // The tab was closed while the Keep Going dialog was open: reopen it
+  // (timer paused) instead of leaving a playable-looking board with 0 moves.
+  if (savedProgress.movesLeft === 0 && !savedProgress.keepGoingUsed) {
+    if (gameState.timerMode === 'off') gameState.timer = 0;
+    // The save was taken while this dialog was open, so the level was in play
+    // behind it. Restore that state before pausing, otherwise
+    // pauseTimerForModal() records nothing as running and
+    // resumeTimerAfterModal() leaves timerActive false after Keep Going, which
+    // makes trySwap() reject every swap even with No timer.
+    gameState.timerActive = true;
+    gameState.modalWasRunning = pauseTimerForModal(gameState);
+    showKeepGoingModal();
+    return true;
+  }
   
   // Start timer if needed
   if (gameState.timerMode === 'off') {
