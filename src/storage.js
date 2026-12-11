@@ -152,7 +152,8 @@ function isValidBoardCell(cell) {
   if (cell === '' || SYMBOLS.includes(cell)) return true;
   if (!cell || typeof cell !== 'object' || Array.isArray(cell)) return false;
   const validSymbol = cell.symbol === '' || SYMBOLS.includes(cell.symbol);
-  const validSpecial = cell.special === null || cell.special === undefined || VALID_SPECIALS.has(cell.special);
+  const validSpecial = cell.special === null || cell.special === undefined ||
+    (cell.symbol !== '' && VALID_SPECIALS.has(cell.special));
   return validSymbol && validSpecial;
 }
 
