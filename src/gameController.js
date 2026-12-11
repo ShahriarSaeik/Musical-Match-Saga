@@ -353,7 +353,10 @@ function getCurrentBoardState() {
     board[i] = [];
     for (let j = 0; j < BOARD_SIZE; j++) {
       const cell = cells[i * BOARD_SIZE + j];
-      board[i][j] = cell ? cell.textContent : '';
+      board[i][j] = {
+        symbol: cell ? cell.textContent : '',
+        special: cell?.dataset?.special || null
+      };
     }
   }
 
@@ -537,7 +540,10 @@ function restoreBoardState(boardState) {
   }
   
   // Check if board has actual content
-  const hasContent = boardState.some(row => row.some(cell => cell !== ''));
+  const hasContent = boardState.some(row => row.some(entry => {
+    const symbol = typeof entry === 'string' ? entry : entry?.symbol;
+    return Boolean(symbol);
+  }));
   
   if (!hasContent) {
     generateBoard();
@@ -547,12 +553,15 @@ function restoreBoardState(boardState) {
   // Clear existing board
   dom.gameBoard.innerHTML = '';
   
-  // Recreate board from saved state
+  // Recreate board from saved state (supports both legacy string and { symbol, special } saves)
   boardState.forEach((row, i) => {
-    row.forEach((symbol, j) => {
+    row.forEach((entry, j) => {
+      const symbol = typeof entry === 'string' ? entry : (entry?.symbol || '');
+      const special = typeof entry === 'object' && entry !== null ? (entry.special || null) : null;
       const cell = document.createElement('div');
       cell.classList.add('cell');
       cell.textContent = symbol;
+      if (special) cell.dataset.special = special;
       cell.dataset.row = i;
       cell.dataset.col = j;
       cell.draggable = true;

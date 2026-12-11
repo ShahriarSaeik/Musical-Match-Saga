@@ -1,7 +1,7 @@
 // storage.js - localStorage utilities for game data persistence
 import { isObjectiveKey } from './gameState.js';
 import { LEVELS } from './levels.js';
-import { BOARD_SIZE, SYMBOLS, INITIAL_LIVES, TIMER_MODES, DEFAULT_TIMER_MODE } from './constants.js';
+import { BOARD_SIZE, SYMBOLS, INITIAL_LIVES, TIMER_MODES, DEFAULT_TIMER_MODE, SPECIAL_TYPES } from './constants.js';
 
 export const STORAGE_KEY = 'musicalMatchSaga';
 // Kept apart from the game save so it survives a new game and doesn't
@@ -146,8 +146,18 @@ function isWholeNumberInRange(value, min, max) {
   return Number.isInteger(value) && value >= min && value <= max;
 }
 
+const VALID_SPECIALS = new Set(Object.values(SPECIAL_TYPES));
+
+function isValidBoardCell(cell) {
+  if (cell === '' || SYMBOLS.includes(cell)) return true;
+  if (!cell || typeof cell !== 'object' || Array.isArray(cell)) return false;
+  const validSymbol = cell.symbol === '' || SYMBOLS.includes(cell.symbol);
+  const validSpecial = cell.special === null || cell.special === undefined || VALID_SPECIALS.has(cell.special);
+  return validSymbol && validSpecial;
+}
+
 // True if boardState is BOARD_SIZE rows of BOARD_SIZE entries, each a symbol
-// from SYMBOLS or ''.
+// string or a { symbol, special } tile object.
 export function isValidBoardState(boardState) {
   return (
     Array.isArray(boardState) &&
@@ -156,7 +166,7 @@ export function isValidBoardState(boardState) {
       (row) =>
         Array.isArray(row) &&
         row.length === BOARD_SIZE &&
-        row.every((cell) => cell === '' || SYMBOLS.includes(cell))
+        row.every(isValidBoardCell)
     )
   );
 }

@@ -32,3 +32,29 @@ export const SYMBOL_TO_NAME = {
   '🎷': 'Saxophone',
   '🎵': 'Musical Note'
 };
+
+export const SPECIAL_TYPES = {
+  ROW_CLEAR: 'row-clear',
+  COL_CLEAR: 'col-clear',
+  COLOR_BOMB: 'color-bomb'
+};
+
+export const SPECIAL_TO_CLASS = {
+  [SPECIAL_TYPES.ROW_CLEAR]: 'cell-special-row-clear',
+  [SPECIAL_TYPES.COL_CLEAR]: 'cell-special-col-clear',
+  [SPECIAL_TYPES.COLOR_BOMB]: 'cell-special-color-bomb'
+};
+
+export const SPECIAL_TO_LABEL = {
+  [SPECIAL_TYPES.ROW_CLEAR]: 'row line clear',
+  [SPECIAL_TYPES.COL_CLEAR]: 'column line clear',
+  [SPECIAL_TYPES.COLOR_BOMB]: 'clear all'
+};
+
+export const SPECIAL_BONUS = {
+  [SPECIAL_TYPES.ROW_CLEAR]: 30,
+  [SPECIAL_TYPES.COL_CLEAR]: 30,
+  [SPECIAL_TYPES.COLOR_BOMB]: 50
+};
+
+export const SPECIAL_TILE_BONUS = 10;

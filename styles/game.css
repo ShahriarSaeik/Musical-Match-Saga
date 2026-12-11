@@ -94,6 +94,7 @@ body:has(.container.game-active) .site-footer {
 }
 
 .cell {
+  position: relative;
   width: 100%;
   height: 100%;
   display: flex;
@@ -176,6 +177,61 @@ body:has(.container.game-active) .site-footer {
   transition: transform 0.2s, background-color 0.2s;
 }
 
+/* Special pieces: distinct ring, glow, and non-screen-reader badge */
+.cell-special {
+  z-index: 1;
+}
+
+.cell-special::before {
+  position: absolute;
+  bottom: 2px;
+  left: 2px;
+  width: 1.35em;
+  height: 1.35em;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.7em;
+  font-weight: 700;
+  line-height: 1.35em;
+  text-align: center;
+  pointer-events: none;
+}
+
+.cell-special-row-clear {
+  box-shadow: inset 0 0 0 2.5px #6c5ce7, 0 0 8px rgba(108, 92, 231, 0.4);
+}
+
+.cell-special-row-clear::before {
+  content: "↔";
+  content: "↔" / "";
+  background: #6c5ce7;
+}
+
+.cell-special-col-clear {
+  box-shadow: inset 0 0 0 2.5px #0f766e, 0 0 8px rgba(15, 118, 110, 0.4);
+}
+
+.cell-special-col-clear::before {
+  content: "↕";
+  content: "↕" / "";
+  background: #0f766e;
+}
+
+.cell-special-color-bomb {
+  background: radial-gradient(circle, #fffbe6 0%, #fde68a 100%);
+  box-shadow: inset 0 0 0 2.5px #b45309, 0 0 12px rgba(245, 158, 11, 0.55);
+}
+
+.cell-special-color-bomb::before {
+  content: "★";
+  content: "★" / "";
+  background: #b45309;
+}
+
+.cell.selected.cell-special {
+  box-shadow: inset 0 0 0 3px #2d1b69, 0 0 10px rgba(45, 27, 105, 0.35);
+}
+
 .cell:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
@@ -205,6 +261,15 @@ body:has(.container.game-active) .site-footer {
   .cell.selected:focus-visible {
     outline-offset: 2px;
     border: 3px solid Highlight;
+  }
+
+  .cell-special {
+    border: 2px dashed CanvasText;
+  }
+
+  .cell-special::before {
+    background: CanvasText;
+    color: Canvas;
   }
 }
 

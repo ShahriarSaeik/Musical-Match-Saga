@@ -7,6 +7,7 @@
 // orchestration from the rest of the board mechanics.
 
 jest.mock('../src/board.js', () => ({
+  ...jest.requireActual('../src/board.js'),
   findMatches: jest.fn(),
   dropAndRefill: jest.fn(),
   hasPossibleMoves: jest.fn(() => true),

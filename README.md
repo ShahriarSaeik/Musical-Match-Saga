@@ -61,6 +61,19 @@ On top of that:
 - **Chain reactions:** when falling tiles make new matches, each wave after the first adds 20 × its place in the chain (+40 for the 2nd wave, +60 for the 3rd, and so on).
 - **Best Score:** your total score so far is saved as your Best Score each time you win a level, if it beats your old one.
 
+### Special Pieces
+
+Matching 4 or 5 tiles in a straight row or column creates a special piece (L and T shapes score each straight line on its own and do not create a special piece unless one line is 4 or more tiles long):
+
+- **Line-clear (`↔` / `↕` — 4 in a straight line):** Placed where your swapped tile landed. Matching 4 across makes a row line clear; matching 4 down makes a column line clear. When matched or hit by another special, it clears its entire row or column (+30 bonus points, plus +10 per extra tile cleared).
+- **Clear-all (`★` — 5 or more in a straight line):** Swap it with any adjacent tile to clear every tile of that instrument on the board, or match it to clear all of its own instrument (+50 bonus points, plus +10 per extra tile cleared).
+- **Swapping two special pieces:**
+  - **Two line-clears:** Clears both the full row and full column at the target tile.
+  - **Clear-all + line-clear:** Clears every tile of the line-clear's instrument and clears its row or column.
+  - **Two clear-alls:** Clears the entire board.
+
+All tiles cleared by special pieces count toward your level objectives and can trigger cascades.
+
 ---
 
 ## Features
