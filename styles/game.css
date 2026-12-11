@@ -5,6 +5,7 @@
 
 :root {
   --board-max-width: 420px;
+  --board-gap: 4px;
   --board-bg: #d8cef2;
   --tile-border: rgba(45, 27, 105, 0.22);
   --tile-violin: #f472b6;
@@ -44,13 +45,14 @@
   container-type: size;
   padding: clamp(8px, 2dvh, 30px) 16px clamp(8px, 2dvh, 25px);
   box-sizing: border-box;
+  overflow: hidden;
 }
 
 #gameBoard {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   grid-template-rows: repeat(7, 1fr);
-  gap: 4px;
+  gap: var(--board-gap);
   width: min(90vw, 100cqmin, var(--board-max-width));
   height: min(90vw, 100cqmin, var(--board-max-width));
   margin: 0 auto;
@@ -186,11 +188,18 @@ body:has(.container.game-active) .site-footer {
 .cell.matched {
   background-color: #bbf7d0;
   box-shadow: inset 0 0 0 2.5px #15803d;
+  will-change: transform, opacity;
   animation: tileClear var(--match-clear-duration) ease-in forwards;
 }
 
 .cell.dropping {
+  z-index: 1;
+  will-change: transform;
   animation: tileDrop var(--tile-drop-duration) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cell.dropping.cell-special {
+  z-index: 2;
 }
 
 .cell.dropping.cell-refill {
@@ -210,7 +219,7 @@ body:has(.container.game-active) .site-footer {
 
 @keyframes tileDrop {
   0% {
-    transform: translateY(calc(var(--fall-rows, 1) * (-100% - 4px)));
+    transform: translateY(calc(-1 * var(--fall-rows, 1) * (100% + var(--board-gap))));
   }
   100% {
     transform: translateY(0);
@@ -219,7 +228,7 @@ body:has(.container.game-active) .site-footer {
 
 @keyframes tileRefillDrop {
   0% {
-    transform: translateY(calc(var(--fall-rows, 1) * (-100% - 4px)));
+    transform: translateY(calc(-1 * var(--fall-rows, 1) * (100% + var(--board-gap))));
     opacity: 0;
   }
   25% {
@@ -332,14 +341,14 @@ body:has(.container.game-active) .site-footer {
 
 @media (prefers-reduced-motion: reduce) {
   .cell.matched {
-    animation: none;
+    animation: none !important;
     transform: none;
     opacity: 1;
   }
 
   .cell.dropping,
   .cell.dropping.cell-refill {
-    animation: none;
+    animation: none !important;
     transform: none;
     opacity: 1;
   }
@@ -380,6 +389,8 @@ body:has(.container.game-active) .site-footer {
    ========================= */
 
 #score-moves-wrapper {
+  position: relative;
+  z-index: 3;
   width: 100%;
   padding: 10px 10px 8px;
   box-sizing: border-box;
