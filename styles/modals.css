@@ -322,3 +322,47 @@
   70% { transform: scale(1.15); opacity: 1; }
   100% { transform: scale(1); }
 }
+
+/* Decorative level-win celebration notes (non-blocking, skipped under reduced motion) */
+.win-celebration {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1001;
+}
+
+.win-celebration-note {
+  position: absolute;
+  bottom: 22%;
+  font-size: 1.75rem;
+  line-height: 1;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: winNoteFloat 1s ease-out forwards;
+}
+
+.win-celebration-final .win-celebration-note {
+  font-size: 2rem;
+  animation-duration: 1.25s;
+}
+
+@keyframes winNoteFloat {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.6) rotate(-8deg);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift-x, 0px), -220px, 0) scale(1.15) rotate(12deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .win-celebration {
+    display: none;
+  }
+}
