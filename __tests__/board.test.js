@@ -1,7 +1,27 @@
 // board.test.js - Unit tests for board.js
 // Add your tests here
-import { getSafeSymbol, findMatches, dropAndRefill, hasPossibleMoves, generateGameBoard, updateCellClass, reshuffleBoard } from '../src/board.js';
-import { BOARD_SIZE, SYMBOLS, SYMBOL_TO_CLASS, SYMBOL_TO_NAME } from '../src/constants.js';
+import {
+  getSafeSymbol,
+  findMatches,
+  findMatchesInGrid,
+  getSpecialForMatch,
+  createTile,
+  getTileData,
+  setTileData,
+  dropAndRefill,
+  hasPossibleMoves,
+  generateGameBoard,
+  updateCellClass,
+  reshuffleBoard
+} from '../src/board.js';
+import {
+  BOARD_SIZE,
+  SYMBOLS,
+  SYMBOL_TO_CLASS,
+  SYMBOL_TO_NAME,
+  SPECIAL_TYPES,
+  SPECIAL_TO_CLASS
+} from '../src/constants.js';
 
 describe('board', () => {
   test('findMatches identifies horizontal and vertical matches', () => {
@@ -240,5 +260,134 @@ describe('dynamic tile accessibility labels', () => {
         `Game tile: ${SYMBOL_TO_NAME[cell.textContent]}, row ${row}, column ${col}`
       );
     });
+  });
+});
+
+describe('tile data, match shapes, and special pieces', () => {
+  function makeBoardFromGrid(rows) {
+    const size = rows.length;
+    const board = document.createElement('div');
+    rows.forEach((row, r) => {
+      row.forEach((entry, c) => {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.dataset.row = r;
+        cell.dataset.col = c;
+        board.appendChild(cell);
+        const tile = typeof entry === 'string' ? createTile(entry, null) : entry;
+        setTileData(cell, tile);
+      });
+    });
+    return { board, size };
+  }
+
+  test('findMatches returns length, direction, symbol, and cells for straight matches', () => {
+    const { board, size } = makeBoardFromGrid([
+      ['🎻', '🎻', '🎻', '🎻', '🎹'],
+      ['🎹', '🥁', '🎷', '🎺', '🎹'],
+      ['🎺', '🥁', '🎵', '🎻', '🎹'],
+      ['🎷', '🥁', '🎹', '🎺', '🎹'],
+      ['🎵', '🥁', '🎷', '🎻', '🎹'],
+    ]);
+
+    const matches = findMatches(board, size);
+    const horizontal = matches.find(m => m.direction === 'horizontal');
+    const verticals = matches.filter(m => m.direction === 'vertical');
+
+    expect(horizontal).toBeDefined();
+    expect(horizontal.length).toBe(4);
+    expect(horizontal.symbol).toBe('🎻');
+    expect(horizontal.cells).toHaveLength(4);
+    expect(getSpecialForMatch(horizontal)).toBe(SPECIAL_TYPES.ROW_CLEAR);
+
+    expect(verticals).toHaveLength(2);
+    const drumMatch = verticals.find(m => m.symbol === '🥁');
+    const pianoMatch = verticals.find(m => m.symbol === '🎹');
+    expect(drumMatch.length).toBe(4);
+    expect(getSpecialForMatch(drumMatch)).toBe(SPECIAL_TYPES.COL_CLEAR);
+    expect(pianoMatch.length).toBe(5);
+    expect(getSpecialForMatch(pianoMatch)).toBe(SPECIAL_TYPES.COLOR_BOMB);
+  });
+
+  test('T and L shapes report each straight 3-match independently and create no special piece', () => {
+    const tGrid = [
+      ['🎻', '🎻', '🎻', '🎹'],
+      ['🥁', '🎻', '🎷', '🎹'],
+      ['🎺', '🎻', '🎵', '🥁'],
+      ['🎹', '🥁', '🎷', '🎺'],
+    ].map(r => r.map(s => createTile(s)));
+
+    const matches = findMatchesInGrid(tGrid);
+    expect(matches).toHaveLength(2);
+    expect(matches.every(m => m.length === 3)).toBe(true);
+    expect(matches.every(m => getSpecialForMatch(m) === null)).toBe(true);
+  });
+
+  test('setTileData applies special classes and accessible aria-labels', () => {
+    const { board } = makeBoardFromGrid([
+      [
+        createTile('🎻', SPECIAL_TYPES.ROW_CLEAR),
+        createTile('🎹', SPECIAL_TYPES.COL_CLEAR),
+        createTile('🎺', SPECIAL_TYPES.COLOR_BOMB),
+      ],
+      [createTile('🥁'), createTile('🎷'), createTile('🎵')],
+      [createTile('🎻'), createTile('🎹'), createTile('🎺')],
+    ]);
+
+    const [rowClear, colClear, colorBomb] = Array.from(board.children);
+    expect(rowClear.classList.contains('cell-special')).toBe(true);
+    expect(rowClear.classList.contains(SPECIAL_TO_CLASS[SPECIAL_TYPES.ROW_CLEAR])).toBe(true);
+    expect(rowClear.getAttribute('aria-label')).toBe('Game tile: Violin, row line clear, row 1, column 1');
+
+    expect(colClear.classList.contains(SPECIAL_TO_CLASS[SPECIAL_TYPES.COL_CLEAR])).toBe(true);
+    expect(colClear.getAttribute('aria-label')).toBe('Game tile: Piano, column line clear, row 1, column 2');
+
+    expect(colorBomb.classList.contains(SPECIAL_TO_CLASS[SPECIAL_TYPES.COLOR_BOMB])).toBe(true);
+    expect(colorBomb.getAttribute('aria-label')).toBe('Game tile: Trumpet, clear all, row 1, column 3');
+  });
+
+  test('dropAndRefill preserves special properties on falling tiles', () => {
+    const { board, size } = makeBoardFromGrid([
+      [createTile('🎻', SPECIAL_TYPES.ROW_CLEAR), createTile('🎹'), createTile('🥁')],
+      [createTile(''), createTile('🎷'), createTile('🎺')],
+      [createTile(''), createTile('🎵'), createTile('🎹')],
+    ]);
+
+    dropAndRefill(board, size, SYMBOLS, () => '🎷');
+
+    const bottomLeft = board.children[2 * size + 0];
+    expect(getTileData(bottomLeft)).toEqual({
+      symbol: '🎻',
+      special: SPECIAL_TYPES.ROW_CLEAR
+    });
+    expect(bottomLeft.classList.contains(SPECIAL_TO_CLASS[SPECIAL_TYPES.ROW_CLEAR])).toBe(true);
+  });
+
+  test('hasPossibleMoves returns true when a color-bomb or two specials are adjacent', () => {
+    const { board, size } = makeBoardFromGrid([
+      [createTile('🎻', SPECIAL_TYPES.COLOR_BOMB), createTile('🎹'), createTile('🥁')],
+      [createTile('🎷'), createTile('🎺'), createTile('🎵')],
+      [createTile('🎻'), createTile('🎹'), createTile('🥁')],
+    ]);
+    expect(hasPossibleMoves(board, size)).toBe(true);
+
+    const { board: pairBoard, size: pairSize } = makeBoardFromGrid([
+      [createTile('🎻', SPECIAL_TYPES.ROW_CLEAR), createTile('🎹', SPECIAL_TYPES.COL_CLEAR), createTile('🥁')],
+      [createTile('🎷'), createTile('🎺'), createTile('🎵')],
+      [createTile('🎻'), createTile('🎹'), createTile('🥁')],
+    ]);
+    expect(hasPossibleMoves(pairBoard, pairSize)).toBe(true);
+  });
+
+  test('reshuffleBoard preserves special pieces', () => {
+    const { board, size } = makeBoardFromGrid([
+      [createTile('🎻', SPECIAL_TYPES.COLOR_BOMB), createTile('🎹'), createTile('🥁')],
+      [createTile('🎷'), createTile('🎺'), createTile('🎵')],
+      [createTile('🎻'), createTile('🎹'), createTile('🥁')],
+    ]);
+
+    reshuffleBoard(board, size, SYMBOLS, getSafeSymbol, () => true, () => {});
+    const tiles = Array.from(board.children).map(getTileData);
+    expect(tiles.some(t => t.special === SPECIAL_TYPES.COLOR_BOMB)).toBe(true);
   });
 });

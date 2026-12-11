@@ -2,11 +2,29 @@
 // boardController.js - Handles board swapping and match resolution logic
 import { swapCellContents, scoreForMatch } from './game.js';
 import { getLevelConfig } from './levels.js';
-import { findMatches, dropAndRefill, hasPossibleMoves, updateCellClass } from './board.js';
+import {
+  findMatches,
+  dropAndRefill,
+  hasPossibleMoves,
+  updateCellClass,
+  getSafeSymbol,
+  getCellGrid,
+  getTileData,
+  setTileData,
+  createTile,
+  getSpecialForMatch
+} from './board.js';
 import { updateMovesDisplay, updateScoreDisplay, updateObjectiveCounters, updateTotalScoreDisplay } from './ui.js';
 import { gameState, setSelectedCell } from './gameState.js';
-import { BOARD_SIZE, SYMBOLS } from './constants.js';
-import { getSafeSymbol } from './board.js';
+import {
+  BOARD_SIZE,
+  SYMBOLS,
+  SYMBOL_TO_NAME,
+  SPECIAL_TYPES,
+  SPECIAL_TO_LABEL,
+  SPECIAL_BONUS,
+  SPECIAL_TILE_BONUS
+} from './constants.js';
 import { wireUpCellEvents } from './events.js';
 import { boardEventHandlers } from './boardEventHandlers.js';
 import { autoSaveProgress } from './gameController.js';
@@ -24,6 +42,95 @@ export function setBoardControllerDeps(deps) {
   movesDisplay = deps.movesDisplay;
   scoreDisplay = deps.scoreDisplay;
   totalScoreDisplay = deps.totalScoreDisplay;
+}
+
+function getGroupCells(group) {
+  return Array.isArray(group) ? group : (group?.cells || []);
+}
+
+function getAllBoardCells() {
+  if (!gameBoard) return [];
+  const cells = Array.from(gameBoard.querySelectorAll('.cell'));
+  return cells.length > 0 ? cells : Array.from(gameBoard.children);
+}
+
+function findCellPosition(cellGrid, target) {
+  for (let row = 0; row < cellGrid.length; row++) {
+    const rowCells = cellGrid[row] || [];
+    for (let col = 0; col < rowCells.length; col++) {
+      if (rowCells[col] === target) return { row, col };
+    }
+  }
+  return null;
+}
+
+/**
+ * Expands a set of matched/triggered cells by activating any special pieces
+ * and chaining into additional specials hit along the way.
+ */
+function collectSpecialClears(initialCells, initialQueue, cellGrid, allCells, preActivated = []) {
+  const cellsToClear = new Set(initialCells);
+  const activatedSet = new Set(preActivated);
+  const activatedSpecials = [];
+  const queue = [...initialQueue];
+
+  while (queue.length > 0) {
+    const item = queue.shift();
+    const cell = item.cell || item;
+    if (!cell || activatedSet.has(cell)) continue;
+
+    const tile = getTileData(cell);
+    const special = item.special || tile.special;
+    if (!special) continue;
+
+    activatedSet.add(cell);
+    const pos = findCellPosition(cellGrid, cell);
+    activatedSpecials.push({
+      cell,
+      symbol: tile.symbol,
+      special,
+      row: pos?.row ?? 0,
+      col: pos?.col ?? 0
+    });
+
+    const affected = [];
+    if (special === 'board-clear') {
+      allCells.forEach(c => {
+        if (getTileData(c).symbol) affected.push(c);
+      });
+    } else if (special === 'cross-clear') {
+      if (pos) {
+        (cellGrid[pos.row] || []).forEach(c => { if (c) affected.push(c); });
+        cellGrid.forEach(rowCells => { if (rowCells[pos.col]) affected.push(rowCells[pos.col]); });
+      }
+    } else if (special === SPECIAL_TYPES.ROW_CLEAR) {
+      if (pos) {
+        (cellGrid[pos.row] || []).forEach(c => { if (c) affected.push(c); });
+      }
+    } else if (special === SPECIAL_TYPES.COL_CLEAR) {
+      if (pos) {
+        cellGrid.forEach(rowCells => { if (rowCells[pos.col]) affected.push(rowCells[pos.col]); });
+      }
+    } else if (special === SPECIAL_TYPES.COLOR_BOMB) {
+      const targetSymbol = item.targetSymbol ?? tile.symbol;
+      affected.push(cell);
+      if (targetSymbol) {
+        allCells.forEach(c => {
+          if (getTileData(c).symbol === targetSymbol) affected.push(c);
+        });
+      }
+    }
+
+    for (const affCell of affected) {
+      if (!affCell) continue;
+      cellsToClear.add(affCell);
+      if (!activatedSet.has(affCell) && getTileData(affCell).special) {
+        queue.push({ cell: affCell });
+      }
+    }
+  }
+
+  return { cellsToClear, activatedSpecials };
 }
 
 
@@ -44,11 +151,11 @@ export async function trySwap(sourceCell, targetCell) {
     });
     setSelectedCell(null);
 
-    const matchResult = await swapAndCheckMatch(sourceCell, targetCell);
+    const swapResult = await swapAndCheckMatch(sourceCell, targetCell);
     if (gameState.levelComplete) return;
 
-    if (matchResult) {
-      const result = await resolveAllMatchesAndDrop();
+    if (swapResult) {
+      const result = await resolveAllMatchesAndDrop(swapResult);
       if (gameState.levelComplete) return;
       const { scoreGained, matchedCounts, config } = result;
       updateScoreAndObjectives(scoreGained, matchedCounts, config);
@@ -83,82 +190,255 @@ export async function trySwap(sourceCell, targetCell) {
 
 
 /**
- * Swaps two cells, checks for a match, and reverts if no match.
+ * Swaps two cells, checks for a match or special swap, and reverts if invalid.
  * @param {HTMLElement} sourceCell
  * @param {HTMLElement} targetCell
- * @returns {Promise<boolean>} True if swap results in a match
+ * @returns {Promise<{sourceCell: HTMLElement, targetCell: HTMLElement, specialSwap: boolean}|null>}
  */
 async function swapAndCheckMatch(sourceCell, targetCell) {
+  const sourceBefore = getTileData(sourceCell);
+  const targetBefore = getTileData(targetCell);
+  const isBothSpecial = Boolean(sourceBefore.special && targetBefore.special);
+  const isColorBombSwap =
+    (sourceBefore.special === SPECIAL_TYPES.COLOR_BOMB && Boolean(targetBefore.symbol)) ||
+    (targetBefore.special === SPECIAL_TYPES.COLOR_BOMB && Boolean(sourceBefore.symbol));
+  const specialSwap = isBothSpecial || isColorBombSwap;
+
   swapCellContents(sourceCell, targetCell);
   updateCellClass(sourceCell);
   updateCellClass(targetCell);
   await wait(180);
-  if (gameState.levelComplete) return false;
-  let matches = findMatches(gameBoard, BOARD_SIZE);
-  const swappedInMatch = matches.some(group => group.includes(sourceCell) || group.includes(targetCell));
-  if (matches.length === 0 || !swappedInMatch) {
-    swapCellContents(sourceCell, targetCell);
-    updateCellClass(sourceCell);
-    updateCellClass(targetCell);
-    return false;
+  if (gameState.levelComplete) return null;
+
+  if (!specialSwap) {
+    const matches = findMatches(gameBoard, BOARD_SIZE);
+    const swappedInMatch = matches.some(group => {
+      const cells = getGroupCells(group);
+      return cells.includes(sourceCell) || cells.includes(targetCell);
+    });
+    if (matches.length === 0 || !swappedInMatch) {
+      swapCellContents(sourceCell, targetCell);
+      updateCellClass(sourceCell);
+      updateCellClass(targetCell);
+      return null;
+    }
   }
+
   // Decrement movesLeft and update display for a valid swap
   gameState.movesLeft = Math.max(0, gameState.movesLeft - 1);
   updateMovesDisplay(movesDisplay, gameState.movesLeft);
-  return true;
+  return { sourceCell, targetCell, specialSwap };
+}
+
+function chooseSpawnCell(cells, swapContext) {
+  if (swapContext) {
+    if (cells.includes(swapContext.targetCell)) return swapContext.targetCell;
+    if (cells.includes(swapContext.sourceCell)) return swapContext.sourceCell;
+  }
+  return cells[Math.floor(cells.length / 2)];
+}
+
+function formatSpecialAnnouncement(specialInfo) {
+  const name = SYMBOL_TO_NAME[specialInfo.symbol] || 'Tile';
+  const label = SPECIAL_TO_LABEL[specialInfo.special] || specialInfo.special;
+  return `${name} ${label}`;
+}
+
+function resolveSpecialSwapClears(sourceCell, targetCell, cellGrid, allCells) {
+  const tileA = getTileData(sourceCell);
+  const tileB = getTileData(targetCell);
+  const initialCells = new Set([sourceCell, targetCell]);
+  const queue = [];
+
+  if (tileA.special === SPECIAL_TYPES.COLOR_BOMB && tileB.special === SPECIAL_TYPES.COLOR_BOMB) {
+    queue.push({ cell: targetCell, special: 'board-clear' });
+    const result = collectSpecialClears(initialCells, queue, cellGrid, allCells, [sourceCell]);
+    return {
+      ...result,
+      bonusOverride: SPECIAL_BONUS[SPECIAL_TYPES.COLOR_BOMB] * 2
+    };
+  }
+
+  if (tileA.special === SPECIAL_TYPES.COLOR_BOMB || tileB.special === SPECIAL_TYPES.COLOR_BOMB) {
+    const bombCell = tileA.special === SPECIAL_TYPES.COLOR_BOMB ? sourceCell : targetCell;
+    const otherCell = bombCell === sourceCell ? targetCell : sourceCell;
+    const otherTile = getTileData(otherCell);
+    queue.push({ cell: bombCell, special: SPECIAL_TYPES.COLOR_BOMB, targetSymbol: otherTile.symbol });
+    if (otherTile.special) {
+      queue.push({ cell: otherCell, special: otherTile.special });
+    }
+    return collectSpecialClears(initialCells, queue, cellGrid, allCells);
+  }
+
+  // Line-clear + line-clear swap: trigger a row+column cross clear at targetCell
+  queue.push({ cell: targetCell, special: 'cross-clear' });
+  const result = collectSpecialClears(initialCells, queue, cellGrid, allCells, [sourceCell]);
+  return {
+    ...result,
+    bonusOverride: (SPECIAL_BONUS[tileA.special] || 30) + (SPECIAL_BONUS[tileB.special] || 30)
+  };
 }
 
 
 /**
- * Resolves all matches and drops, handling combos and reshuffles.
+ * Resolves all matches, special piece activations, drops, combos, and reshuffles.
+ * @param {{sourceCell: HTMLElement, targetCell: HTMLElement, specialSwap: boolean}} [swapContext]
  * @returns {Promise<{scoreGained: number, matchedCounts: Object, config: Object}>}
  */
-async function resolveAllMatchesAndDrop() {
-  let matches = findMatches(gameBoard, BOARD_SIZE);
+async function resolveAllMatchesAndDrop(swapContext = null) {
   let scoreGained = 0;
   let chainCount = 0;
   const config = getLevelConfig(gameState.level);
   const matchedCounts = {};
   config.objectives.forEach(obj => { matchedCounts[obj.label] = 0; });
 
-  while (matches.length > 0) {
+  let pendingSpecialSwap = Boolean(swapContext?.specialSwap);
+  let matches = pendingSpecialSwap ? [] : findMatches(gameBoard, BOARD_SIZE);
+  let currentSwapContext = swapContext;
+
+  while (pendingSpecialSwap || matches.length > 0) {
     chainCount++;
-    let waveScore = 0;
-    for (const group of matches) {
-      const matchScore = scoreForMatch(group.length);
-      scoreGained += matchScore;
-      waveScore += matchScore;
-      for (const cell of group) {
-        cell.classList.add('matched');
-        config.objectives.forEach(obj => {
-          if (cell.textContent === obj.symbol) matchedCounts[obj.label]++;
-        });
+    const cellGrid = getCellGrid(gameBoard, BOARD_SIZE);
+    const allCells = getAllBoardCells();
+    const spawnMap = new Map();
+    const matchedCells = new Set();
+    let waveMatchScore = 0;
+    let specialResult;
+
+    if (pendingSpecialSwap) {
+      pendingSpecialSwap = false;
+      specialResult = resolveSpecialSwapClears(
+        currentSwapContext.sourceCell,
+        currentSwapContext.targetCell,
+        cellGrid,
+        allCells
+      );
+      // Clear initialCells exclude matchedCells unless also matched; base bonus covers the swap activation.
+    } else {
+      for (const group of matches) {
+        const cells = getGroupCells(group);
+        const matchScore = scoreForMatch(cells.length);
+        scoreGained += matchScore;
+        waveMatchScore += matchScore;
+        cells.forEach(cell => matchedCells.add(cell));
+
+        const newSpecial = getSpecialForMatch(group);
+        if (newSpecial) {
+          const spawnCell = chooseSpawnCell(cells, currentSwapContext);
+          const existing = spawnMap.get(spawnCell);
+          if (!existing || newSpecial === SPECIAL_TYPES.COLOR_BOMB) {
+            spawnMap.set(
+              spawnCell,
+              createTile(group.symbol || getTileData(spawnCell).symbol, newSpecial)
+            );
+          }
+        }
       }
+
+      const initialSpecialQueue = [];
+      for (const cell of matchedCells) {
+        if (getTileData(cell).special) {
+          initialSpecialQueue.push({ cell });
+        }
+      }
+      specialResult = collectSpecialClears(matchedCells, initialSpecialQueue, cellGrid, allCells);
     }
 
-    if (waveScore > 0) {
-      showScorePopup(waveScore, matches.flat());
+    currentSwapContext = null;
+
+    const { cellsToClear, activatedSpecials, bonusOverride } = specialResult;
+    let specialBonus = 0;
+    if (activatedSpecials.length > 0) {
+      if (typeof bonusOverride === 'number') {
+        specialBonus += bonusOverride;
+        // Include bonuses from any additional chained specials beyond the initial swap pair
+        for (let i = 1; i < activatedSpecials.length; i++) {
+          const chained = activatedSpecials[i];
+          if (chained.special !== 'board-clear' && chained.special !== 'cross-clear') {
+            specialBonus += SPECIAL_BONUS[chained.special] || 0;
+          }
+        }
+      } else {
+        for (const act of activatedSpecials) {
+          specialBonus += SPECIAL_BONUS[act.special] || 0;
+        }
+      }
+
+      let extraCleared = 0;
+      for (const cell of cellsToClear) {
+        if (!matchedCells.has(cell) && !spawnMap.has(cell) && getTileData(cell).symbol) {
+          extraCleared++;
+        }
+      }
+      specialBonus += extraCleared * SPECIAL_TILE_BONUS;
+      scoreGained += specialBonus;
     }
 
-    const comboLevel = getComboLevel(matches, chainCount);
-    const comboBonus = getComboBonus(matches, chainCount);
+    // Mark cleared cells and count them toward objectives (newly spawned specials stay on the board).
+    const clearedCellsList = [];
+    for (const cell of cellsToClear) {
+      if (spawnMap.has(cell)) continue;
+      clearedCellsList.push(cell);
+      cell.classList.add('matched');
+      const { symbol } = getTileData(cell);
+      config.objectives.forEach(obj => {
+        if (symbol === obj.symbol) matchedCounts[obj.label]++;
+      });
+    }
+
+    const totalWavePoints = waveMatchScore + specialBonus;
+    if (totalWavePoints > 0) {
+      showScorePopup(totalWavePoints, clearedCellsList.length ? clearedCellsList : Array.from(cellsToClear));
+    }
+
+    const comboLevel = matches.length > 0 ? getComboLevel(matches, chainCount) : (chainCount > 1 ? chainCount : 1);
+    const comboBonus = matches.length > 0 ? getComboBonus(matches, chainCount) : (chainCount > 1 ? chainCount * 20 : 0);
     if (comboBonus > 0) {
       scoreGained += comboBonus;
-      showScorePopup(comboBonus, matches.flat(), 'combo', comboLevel);
-      announce(`Combo times ${comboLevel}! Plus ${comboBonus} points.`);
-    } else if (waveScore > 0) {
+      showScorePopup(comboBonus, clearedCellsList.length ? clearedCellsList : Array.from(cellsToClear), 'combo', comboLevel);
+    }
+
+    // Build a single combined screen-reader announcement so nothing is overwritten.
+    const announcementParts = [];
+    if (comboBonus > 0) {
+      announcementParts.push(`Combo times ${comboLevel}! Plus ${comboBonus} points.`);
+    } else if (matches.length > 0 && waveMatchScore > 0) {
       const matchCount = matches.length;
-      announce(`${matchCount} match${matchCount > 1 ? 'es' : ''} found! Plus ${waveScore} points.`);
+      announcementParts.push(`${matchCount} match${matchCount > 1 ? 'es' : ''} found! Plus ${waveMatchScore} points.`);
+    }
+    if (activatedSpecials.length > 0) {
+      const activatedDesc = activatedSpecials
+        .map(s => (s.special === 'board-clear'
+          ? 'Double clear all'
+          : s.special === 'cross-clear'
+            ? 'Cross line clear'
+            : formatSpecialAnnouncement(s)))
+        .join(', ');
+      announcementParts.push(`${activatedDesc} activated! Plus ${specialBonus} bonus points.`);
+    }
+    if (spawnMap.size > 0) {
+      for (const [cell, tile] of spawnMap.entries()) {
+        const pos = findCellPosition(cellGrid, cell);
+        const posText = pos ? ` at row ${pos.row + 1}, column ${pos.col + 1}` : '';
+        announcementParts.push(`Special piece created: ${formatSpecialAnnouncement(tile)}${posText}.`);
+      }
+    }
+    if (announcementParts.length > 0) {
+      announce(announcementParts.join(' '));
     }
 
     await wait(80); // Reduced animation delay for faster match disappearance
     if (gameState.levelComplete) return { scoreGained, matchedCounts, config };
-    for (const group of matches) {
-      for (const cell of group) {
-        cell.textContent = '';
-        cell.classList.remove('matched');
+
+    for (const cell of cellsToClear) {
+      cell.classList.remove('matched');
+      if (spawnMap.has(cell)) {
+        setTileData(cell, spawnMap.get(cell));
+      } else {
+        setTileData(cell, createTile('', null));
       }
     }
+
     dropAndRefill(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbol);
     wireUpCellEvents(
       gameBoard,
@@ -169,8 +449,9 @@ async function resolveAllMatchesAndDrop() {
       boardEventHandlers.onTouchEnd,
       boardEventHandlers.onActivate
     );
+
     matches = findMatches(gameBoard, BOARD_SIZE);
-    if (!hasPossibleMoves(gameBoard, BOARD_SIZE)) {
+    if (matches.length === 0 && !hasPossibleMoves(gameBoard, BOARD_SIZE)) {
       const { reshuffleBoard } = await import('./board.js');
       if (gameState.levelComplete) return { scoreGained, matchedCounts, config };
       reshuffleBoard(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbol, hasPossibleMoves, () => wireUpCellEvents(
@@ -236,7 +517,7 @@ function wait(ms) {
 
 /**
  * Returns the combo level for a match chain.
- * @param {HTMLElement[][]} matches
+ * @param {Array} matches
  * @param {number} chainCount
  * @returns {number}
  */
@@ -247,7 +528,7 @@ function getComboLevel(matches, chainCount) {
 
 /**
  * Calculates the combo bonus for a match chain.
- * @param {HTMLElement[][]} matches
+ * @param {Array} matches
  * @param {number} chainCount
  * @returns {number}
  */

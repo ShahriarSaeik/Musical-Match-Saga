@@ -1,6 +1,19 @@
 // Core game logic functions
+function setCellSpecial(cell, special) {
+  if (!cell?.dataset) return;
+  if (special) {
+    cell.dataset.special = special;
+  } else {
+    delete cell.dataset.special;
+  }
+}
+
 export function swapCellContents(cellA, cellB) {
   [cellA.textContent, cellB.textContent] = [cellB.textContent, cellA.textContent];
+  const specialA = cellA.dataset?.special || '';
+  const specialB = cellB.dataset?.special || '';
+  setCellSpecial(cellA, specialB);
+  setCellSpecial(cellB, specialA);
 }
 
 export function areAdjacent(cellA, cellB, gameBoard, BOARD_SIZE) {

@@ -251,11 +251,23 @@ describe('storage.js', () => {
       };
     };
 
-    test('accepts a good save, including empty cells', () => {
+    test('accepts a good save, including empty cells and special tile objects', () => {
       expect(isValidSave(goodSave())).toBe(true);
       const save = goodSave();
       save.boardState[2][2] = '';
+      save.boardState[0][0] = { symbol: '🎻', special: 'row-clear' };
+      save.boardState[0][1] = { symbol: '🎹', special: null };
       expect(isValidSave(save)).toBe(true);
+    });
+
+    test('rejects tile objects with unknown symbol or unknown special', () => {
+      const badSymbol = goodSave();
+      badSymbol.boardState[0][0] = { symbol: 'X', special: null };
+      expect(isValidBoardState(badSymbol.boardState)).toBe(false);
+
+      const badSpecial = goodSave();
+      badSpecial.boardState[0][0] = { symbol: '🎻', special: 'mega-bomb' };
+      expect(isValidBoardState(badSpecial.boardState)).toBe(false);
     });
 
     test('rejects things that are not saves', () => {

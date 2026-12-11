@@ -549,6 +549,28 @@ describe('gameController flow', () => {
     expect(dom.gameBoard.children[0].textContent).toBe('🎻');
   });
 
+  test('continueGame restores special properties on saved tile objects', () => {
+    const boardState = validBoard('🎻').map(row => row.map(symbol => ({ symbol, special: null })));
+    boardState[0][0] = { symbol: '🎹', special: 'row-clear' };
+    boardState[1][2] = { symbol: '🎺', special: 'color-bomb' };
+
+    storageMock.loadGameProgress.mockReturnValueOnce({
+      level: 1,
+      lives: 3,
+      score: 10,
+      totalScore: 10,
+      movesLeft: 8,
+      timer: 20,
+      objectives: { alphaLeft: 2 },
+      boardState,
+    });
+    continueGame();
+    expect(dom.gameBoard.children[0].textContent).toBe('🎹');
+    expect(dom.gameBoard.children[0].dataset.special).toBe('row-clear');
+    expect(dom.gameBoard.children[BOARD_SIZE + 2].textContent).toBe('🎺');
+    expect(dom.gameBoard.children[BOARD_SIZE + 2].dataset.special).toBe('color-bomb');
+  });
+
   test('restartLevel hides modals and restarts the current level', () => {
     gameState.level = 2;
     dom.gameOverModal.classList.remove('hidden');
