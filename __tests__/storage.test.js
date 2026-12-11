@@ -277,6 +277,13 @@ describe('storage.js', () => {
       expect(isValidBoardState(badSpecial.boardState)).toBe(false);
     });
 
+    test('rejects an empty tile object that has a special', () => {
+      const save = goodSave();
+      save.boardState[0][0] = { symbol: '', special: 'row-clear' };
+      expect(isValidBoardState(save.boardState)).toBe(false);
+      expect(isValidSave(save)).toBe(false);
+    });
+
     test('rejects things that are not saves', () => {
       expect(isValidSave(null)).toBe(false);
       expect(isValidSave('save')).toBe(false);
