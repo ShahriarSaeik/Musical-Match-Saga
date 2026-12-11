@@ -199,6 +199,41 @@ describe('reshuffleBoard', () => {
     });
   });
 
+  test('fallback keeps every special piece on the regenerated board', () => {
+    const tiles = [
+      createTile('🎻', SPECIAL_TYPES.COLOR_BOMB),
+      createTile('🎹', SPECIAL_TYPES.ROW_CLEAR),
+      createTile('🥁'),
+      createTile('🎷'),
+      createTile('🎺'),
+      createTile('🎵'),
+      createTile('🎻'),
+      createTile('🎹'),
+      createTile('🥁')
+    ];
+    const gameBoard = document.createElement('div');
+    tiles.forEach(tile => {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      gameBoard.appendChild(cell);
+      setTileData(cell, tile);
+    });
+
+    let calls = 0;
+    const noMoveUntilFallback = jest.fn(() => {
+      calls++;
+      return calls > 21;
+    });
+
+    reshuffleBoard(gameBoard, 3, SYMBOLS, getSafeSymbol, noMoveUntilFallback, () => {});
+
+    const after = Array.from(gameBoard.children).map(getTileData);
+    expect(after.filter(t => t.special === SPECIAL_TYPES.COLOR_BOMB)).toHaveLength(1);
+    expect(after.filter(t => t.special === SPECIAL_TYPES.ROW_CLEAR)).toHaveLength(1);
+    expect(findMatches(gameBoard, 3)).toHaveLength(0);
+    expect(hasPossibleMoves(gameBoard, 3)).toBe(true);
+  });
+
   test('does not throw when no wireUpCellEvents callback is provided', () => {
     const gameBoard = buildBoard(['A', 'B', 'C', 'D']);
     expect(() => {
