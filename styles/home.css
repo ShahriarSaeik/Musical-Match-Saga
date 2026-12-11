@@ -90,6 +90,12 @@
   flex-shrink: 0;
 }
 
+/* Reserve layout space until showMenu() populates scores and save-dependent buttons */
+.home-bottom.menu-loading {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .score-group {
   display: flex;
   flex-direction: column;

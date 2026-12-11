@@ -864,6 +864,18 @@ describe('gameController flow', () => {
       storageMock.loadGameProgress.mockReturnValue(null);
     });
 
+    test('showMenu reveals .home-bottom by removing menu-loading', () => {
+      const homeBottom = el();
+      homeBottom.classList.add('home-bottom', 'menu-loading');
+      document.body.appendChild(homeBottom);
+      try {
+        showMenu();
+        expect(homeBottom.classList.contains('menu-loading')).toBe(false);
+      } finally {
+        homeBottom.remove();
+      }
+    });
+
     test('showMenu displays the storage warning when storage is unavailable', () => {
       storageMock.canSave.mockReturnValue(false);
 

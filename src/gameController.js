@@ -133,6 +133,9 @@ export function showMenu({ moveFocus = true } = {}) {
   // Hide home button on menu
   hideElement(dom.homeBtn);
 
+  // Reveal the menu once scores and save-dependent buttons are in their final state
+  document.querySelector('.home-bottom')?.classList.remove('menu-loading');
+
   if (moveFocus) focusHomeScreen();
 }
 

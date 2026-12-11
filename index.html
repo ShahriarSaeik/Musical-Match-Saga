@@ -76,7 +76,7 @@
 </head>
 <body>
     <noscript>
-        <style>.menu { display: none; }</style>
+        <style>.home-bottom, .menu { display: none; }</style>
         <p class="noscript-message">Musical Match Saga needs JavaScript. Turn it on in your browser settings, then reload the page.</p>
     </noscript>
     <main class="container home-active">
@@ -98,10 +98,10 @@
         </div>
 
         <!-- HOME BOTTOM — scores and buttons -->
-        <div class="home-bottom">
+        <div class="home-bottom menu-loading">
              <div class="score-group">
-                <div id="highScoreDisplay" class="high-score hidden" aria-live="polite">Best Score: 0</div>
-                <div id="highestLevelDisplay" class="highest-level hidden" aria-live="polite">Highest Level: 0</div>
+                <div id="highScoreDisplay" class="high-score" aria-live="polite">Best Score: 0</div>
+                <div id="highestLevelDisplay" class="highest-level" aria-live="polite">Highest Level: 0</div>
             </div>
             <div class="menu">
                 <button id="playBtn"><span class="menu-icon" aria-hidden="true">🎮</span>Play Game</button>

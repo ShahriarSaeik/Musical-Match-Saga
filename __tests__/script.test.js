@@ -62,22 +62,30 @@ function setDocumentHidden(hidden) {
   document.dispatchEvent(new Event('visibilitychange'));
 }
 
-describe('script.js entry point', () => {
-  const initCalls = {};
-
-  test('HTML starts in home mode with the menu visible and keeps the no-script notice', () => {
+describe('index.html initial state', () => {
+  test('starts in home mode with title visible, save-dependent controls hidden until ready, and noscript fallback', () => {
     const html = fs.readFileSync(path.resolve(__dirname, '..', 'index.html'), 'utf8');
     const initialDocument = new DOMParser().parseFromString(html, 'text/html');
     const container = initialDocument.querySelector('.container');
-    const menu = initialDocument.querySelector('.menu');
+    const homeTop = initialDocument.querySelector('.home-top');
+    const homeBottom = initialDocument.querySelector('.home-bottom');
+    const noscript = initialDocument.querySelector('noscript');
+    const noscriptStyle = initialDocument.querySelector('noscript style');
 
     expect(container.classList.contains('home-active')).toBe(true);
     expect(container.classList.contains('game-active')).toBe(false);
-    expect(menu.classList.contains('hidden')).toBe(false);
-    expect(initialDocument.querySelector('noscript').textContent)
-      .toContain('Musical Match Saga needs JavaScript');
-    expect(html).toContain('<style>.menu { display: none; }</style>');
+    expect(homeTop.classList.contains('hidden')).toBe(false);
+    expect(homeBottom.classList.contains('menu-loading')).toBe(true);
+    expect(initialDocument.getElementById('highScoreDisplay').classList.contains('hidden')).toBe(false);
+    expect(initialDocument.getElementById('highestLevelDisplay').classList.contains('hidden')).toBe(false);
+    expect(noscript.textContent).toContain('Musical Match Saga needs JavaScript');
+    expect(noscriptStyle).not.toBeNull();
+    expect(noscriptStyle.textContent).toMatch(/\.menu\b[\s\S]*display:\s*none/);
   });
+});
+
+describe('script.js entry point', () => {
+  const initCalls = {};
 
   beforeAll(async () => {
     loadRealPage();
