@@ -19,7 +19,8 @@ import {
   setTimerMode,
   useThisTab,
   leaveForOtherTab,
-  restartTimerForLevel
+  restartTimerForLevel,
+  autoSaveProgress
 } from './gameController.js';
 import { STORAGE_KEY, getTimerMode, canSave, saveGameProgress } from './storage.js';
 
@@ -203,7 +204,7 @@ if (dom.keepGoingKeepBtn) {
     gameState.movesLeft = Math.max(0, gameState.movesLeft + 5);
     gameState.keepGoingUsed = true;
     updateMovesDisplay(dom.movesDisplay, gameState.movesLeft);
-    saveGameProgress(gameState, []);
+    autoSaveProgress();
     const wasRunning = gameState.modalWasRunning;
     hideElement(document.getElementById('keepGoingModal'));
     gameState.modalWasRunning = false;

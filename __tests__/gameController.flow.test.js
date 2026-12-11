@@ -665,6 +665,42 @@ describe('gameController flow', () => {
     expect(storageMock.saveGameProgress).not.toHaveBeenCalled();
   });
 
+  test('autoSaveProgress saves the board that is on screen', () => {
+    gameState.level = 1;
+    gameState.levelComplete = false;
+    const symbols = [SYMBOLS[0], SYMBOLS[1]];
+    const expected = [];
+    for (let i = 0; i < BOARD_SIZE; i++) {
+      expected[i] = [];
+      for (let j = 0; j < BOARD_SIZE; j++) {
+        const symbol = symbols[(i + j) % symbols.length];
+        const special = i === 0 && j === 0 ? 'row-clear' : null;
+        expected[i][j] = { symbol, special };
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.textContent = symbol;
+        if (special) cell.dataset.special = special;
+        dom.gameBoard.appendChild(cell);
+      }
+    }
+    storageMock.saveGameProgress.mockReturnValueOnce(true);
+
+    autoSaveProgress();
+
+    expect(storageMock.saveGameProgress).toHaveBeenCalledWith(gameState, expected);
+  });
+
+  test('autoSaveProgress shows the save-failed notice when the save fails', () => {
+    gameState.level = 1;
+    gameState.levelComplete = false;
+    storageMock.saveGameProgress.mockReturnValueOnce(false);
+
+    autoSaveProgress();
+
+    expect(dom.saveFailedNotice.textContent).toBe("Couldn't save your progress. Your browser may be blocking storage.");
+    expect(dom.saveFailedNotice.classList.contains('hidden')).toBe(false);
+  });
+
   describe('timer display is set as soon as a level starts', () => {
     test('startLevel shows the full level time before the first tick, with no low-time style', () => {
       startLevel(1);
