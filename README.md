@@ -242,6 +242,7 @@ The code is licensed under the [MIT License](LICENSE).
 ## Credits
 
 - Created and maintained by Hannah Olbrich.
+- Thanks to everyone who has contributed — see the [contributors](CONTRIBUTORS.md).
 - Title font: [Pacifico](https://github.com/googlefonts/Pacifico) by The Pacifico Project Authors, licensed under the [SIL Open Font License 1.1](styles/fonts/OFL.txt), not the MIT License.
 - Emoji icons from [Unicode](https://unicode.org/emoji/).
 - AI-assisted development with GitHub Copilot.
