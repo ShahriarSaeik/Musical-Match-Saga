@@ -425,4 +425,61 @@ describe('tile data, match shapes, and special pieces', () => {
     const tiles = Array.from(board.children).map(getTileData);
     expect(tiles.some(t => t.special === SPECIAL_TYPES.COLOR_BOMB)).toBe(true);
   });
+
+  test('dropAndRefill sets dropping, cell-refill, and --fall-rows based on rows fallen', () => {
+    const { board, size } = makeBoardFromGrid([
+      [createTile('🎻'), createTile('🎹'), createTile('🥁')],
+      [createTile(''), createTile('🎷'), createTile('🎺')],
+      [createTile(''), createTile('🎵'), createTile('🎹')],
+    ]);
+
+    dropAndRefill(board, size, SYMBOLS, () => '🎷');
+
+    // Col 0: bottom tile fell 2 rows from row 0; top two rows are newly refilled (2 rows from above)
+    const col0Row0 = board.children[0 * size + 0];
+    const col0Row1 = board.children[1 * size + 0];
+    const col0Row2 = board.children[2 * size + 0];
+    expect(col0Row2.classList.contains('dropping')).toBe(true);
+    expect(col0Row2.classList.contains('cell-refill')).toBe(false);
+    expect(col0Row2.style.getPropertyValue('--fall-rows')).toBe('2');
+
+    expect(col0Row0.classList.contains('dropping')).toBe(true);
+    expect(col0Row0.classList.contains('cell-refill')).toBe(true);
+    expect(col0Row0.style.getPropertyValue('--fall-rows')).toBe('2');
+
+    expect(col0Row1.classList.contains('dropping')).toBe(true);
+    expect(col0Row1.classList.contains('cell-refill')).toBe(true);
+    expect(col0Row1.style.getPropertyValue('--fall-rows')).toBe('2');
+
+    // Col 1 had no gaps, so its tiles did not move
+    const col1Row2 = board.children[2 * size + 1];
+    expect(col1Row2.classList.contains('dropping')).toBe(false);
+    expect(col1Row2.style.getPropertyValue('--fall-rows')).toBe('');
+  });
+
+  test('dropAndRefill adds no motion classes when prefers-reduced-motion is reduce', () => {
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = jest.fn(() => ({ matches: true }));
+    try {
+      const { board, size } = makeBoardFromGrid([
+        [createTile('🎻'), createTile('🎹'), createTile('🥁')],
+        [createTile(''), createTile('🎷'), createTile('🎺')],
+        [createTile(''), createTile('🎵'), createTile('🎹')],
+      ]);
+
+      dropAndRefill(board, size, SYMBOLS, () => '🎷');
+
+      Array.from(board.children).forEach(cell => {
+        expect(cell.classList.contains('dropping')).toBe(false);
+        expect(cell.classList.contains('cell-refill')).toBe(false);
+        expect(cell.style.getPropertyValue('--fall-rows')).toBe('');
+      });
+    } finally {
+      if (originalMatchMedia === undefined) {
+        delete window.matchMedia;
+      } else {
+        window.matchMedia = originalMatchMedia;
+      }
+    }
+  });
 });

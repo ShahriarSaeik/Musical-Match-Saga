@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { MATCH_CLEAR_DURATION_MS, TILE_DROP_DURATION_MS } from '../src/constants.js';
 
 describe('tile colour and board separation styles', () => {
   const css = fs.readFileSync(path.resolve(__dirname, '..', 'styles', 'game.css'), 'utf8');
@@ -30,5 +31,22 @@ describe('tile colour and board separation styles', () => {
     const cellRule = css.match(/\.cell\s*\{([^}]*)\}/);
     expect(cellRule).not.toBeNull();
     expect(cellRule[1]).toMatch(/border:\s*[^;]*var\(--tile-border\)/);
+  });
+
+  test('keeps CSS clear and drop animation durations in step with JS constants', () => {
+    const rootMatch = css.match(/:root\s*\{([^}]*)\}/);
+    expect(rootMatch).not.toBeNull();
+    expect(rootMatch[1]).toMatch(new RegExp(`--match-clear-duration:\\s*${MATCH_CLEAR_DURATION_MS}ms`));
+    expect(rootMatch[1]).toMatch(new RegExp(`--tile-drop-duration:\\s*${TILE_DROP_DURATION_MS}ms`));
+    expect(rootMatch[1]).toMatch(/--board-gap:\s*4px/);
+  });
+
+  test('uses --board-gap in drop transforms, clips board wrapper overflow, and keeps HUD and popups above dropping tiles', () => {
+    expect(css).toMatch(/#gameBoard\s*\{[^}]*gap:\s*var\(--board-gap\)/);
+    expect(css).toMatch(/#game-board-wrapper\s*\{[^}]*overflow:\s*hidden/);
+    expect(css).toMatch(/#score-moves-wrapper\s*\{[^}]*z-index:\s*3/);
+    expect(css).toMatch(/\.cell\.dropping\s*\{[^}]*z-index:\s*1/);
+    expect(css).toMatch(/\.score-popup\s*\{[^}]*z-index:\s*5/);
+    expect(css).toMatch(/@keyframes tileDrop[\s\S]*var\(--fall-rows,\s*1\)[\s\S]*var\(--board-gap\)/);
   });
 });

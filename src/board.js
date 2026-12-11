@@ -362,8 +362,23 @@ export function reshuffleBoard(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbol, ha
 }
 
 
+export function prefersReducedMotion() {
+  return typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+export function clearDropClasses(gameBoard) {
+  if (!gameBoard) return;
+  getBoardCells(gameBoard).forEach(cell => {
+    cell.classList.remove('dropping', 'cell-refill');
+    cell.style?.removeProperty('--fall-rows');
+  });
+}
+
 /**
  * Drops { symbol, special } tiles down to fill empty spaces and refills the board after matches.
+ * Records fall distance (--fall-rows) and dropping/refill classes unless reduced motion is active.
  * @param {HTMLElement} gameBoard
  * @param {number} BOARD_SIZE
  * @param {string[]} SYMBOLS
@@ -373,6 +388,8 @@ export function dropAndRefill(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbol) {
   const cellGrid = getCellGrid(gameBoard, BOARD_SIZE);
   const tileGrid = cellGrid.map(row => row.map(getTileData));
   const allCells = getBoardCells(gameBoard);
+  const fallDistances = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(0));
+  const refillFlags = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(false));
 
   for (let col = 0; col < BOARD_SIZE; col++) {
     let emptySpots = 0;
@@ -381,6 +398,7 @@ export function dropAndRefill(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbol) {
         emptySpots++;
       } else if (emptySpots > 0) {
         tileGrid[row + emptySpots][col] = tileGrid[row][col];
+        fallDistances[row + emptySpots][col] = emptySpots;
         tileGrid[row][col] = createTile();
       }
     }
@@ -392,8 +410,12 @@ export function dropAndRefill(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbol) {
         SYMBOLS
       );
       tileGrid[row][col] = createTile(symbol, null);
+      fallDistances[row][col] = emptySpots;
+      refillFlags[row][col] = true;
     }
   }
+
+  const animate = !prefersReducedMotion();
 
   for (let row = 0; row < BOARD_SIZE; row++) {
     for (let col = 0; col < BOARD_SIZE; col++) {
@@ -405,6 +427,16 @@ export function dropAndRefill(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbol) {
         cell.dataset.col = index % BOARD_SIZE;
       }
       setTileData(cell, tileGrid[row][col]);
+      cell.classList.remove('dropping', 'cell-refill');
+      cell.style?.removeProperty('--fall-rows');
+      const fallRows = fallDistances[row][col];
+      if (animate && fallRows > 0) {
+        cell.style?.setProperty('--fall-rows', String(fallRows));
+        cell.classList.add('dropping');
+        if (refillFlags[row][col]) {
+          cell.classList.add('cell-refill');
+        }
+      }
     }
   }
 }
