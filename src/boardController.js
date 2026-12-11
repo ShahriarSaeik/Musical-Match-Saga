@@ -34,7 +34,7 @@ import { boardEventHandlers } from './boardEventHandlers.js';
 import { autoSaveProgress } from './gameController.js';
 import { readStore } from './storage.js';
 import { announce } from './utils.js';
-import { pauseTimerForModal, resumeTimerAfterModal } from './timer.js';
+import { pauseTimerForModal } from './timer.js';
 
 // These will be injected from script.js
 let gameBoard, movesDisplay, scoreDisplay, totalScoreDisplay;
@@ -609,21 +609,12 @@ function showKeepGoingModal() {
   if (modal) {
     modal.classList.remove('hidden');
     const keepGoingKeepBtn = document.getElementById('keepGoingKeepBtn');
-    const keepGoingEndBtn = document.getElementById('keepGoingEndBtn');
     if (keepGoingKeepBtn) {
       keepGoingKeepBtn.focus();
     }
     announce(
       'You have run out of moves. Choose Keep Going with +5 moves or End the Level.'
     );
-  }
-}
-
-
-function hideKeepGoingModal() {
-  const modal = document.getElementById('keepGoingModal');
-  if (modal) {
-    modal.classList.add('hidden');
   }
 }
 

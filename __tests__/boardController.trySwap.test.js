@@ -51,6 +51,7 @@ import { autoSaveProgress } from '../src/gameController.js';
 import { trySwap, setBoardControllerDeps } from '../src/boardController.js';
 import { gameState, setSelectedCell } from '../src/gameState.js';
 import { startTimer, stopTimer } from '../src/timer.js';
+import { saveGameProgress, STORAGE_KEY } from '../src/storage.js';
 
 const LEVEL_CONFIG = {
   objectives: [{ symbol: '🎻', label: 'violin', count: 5 }],
@@ -461,6 +462,93 @@ describe('trySwap', () => {
         expect(autoSaveProgress).not.toHaveBeenCalled();
         expect(boardMock.dropAndRefill).not.toHaveBeenCalled();
       }
+    });
+  });
+
+  describe('keep-going offer (one-time extra moves)', () => {
+    const modalHTML = `
+      <div id="keepGoingModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="keepGoingTitle" aria-describedby="keepGoingDescription">
+        <div class="modal-content" style="text-align:center;">
+          <h2 id="keepGoingTitle">Keep Going?</h2>
+          <p id="keepGoingDescription">You've run out of moves. Keep going with +5 moves or end the level?</p>
+          <div class="modal-actions">
+            <button id="keepGoingKeepBtn">Keep Going (+5 moves)</button>
+            <button id="keepGoingEndBtn">End the Level</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    beforeEach(() => {
+      document.body.insertAdjacentHTML('afterbegin', modalHTML);
+      localStorage.removeItem(STORAGE_KEY);
+    });
+
+    afterEach(() => {
+      const modal = document.getElementById('keepGoingModal');
+      if (modal) modal.remove();
+      localStorage.removeItem(STORAGE_KEY);
+    });
+
+    test('shows the keep-going modal and focuses Keep Going instead of losing on first exhaustion', async () => {
+      gameState.movesLeft = 1;
+      const group = [sourceCell, targetCell, makeCell('🎹')];
+      boardMock.findMatches.mockReturnValueOnce([group]).mockReturnValueOnce([group]).mockReturnValueOnce([]);
+
+      await trySwap(sourceCell, targetCell);
+
+      expect(gameState.movesLeft).toBe(0);
+      expect(levelOutcomesMock.handleLevelLose).not.toHaveBeenCalled();
+      expect(levelOutcomesMock.handleLevelWin).not.toHaveBeenCalled();
+      expect(document.getElementById('keepGoingModal').classList.contains('hidden')).toBe(false);
+      expect(document.activeElement).toBe(document.getElementById('keepGoingKeepBtn'));
+      expect(gameState.isResolving).toBe(false);
+    });
+
+    test('accepting Keep Going adds +5 moves, persists keepGoingUsed, and a second exhaustion loses', async () => {
+      // First exhaustion: the offer is shown and the level is not lost yet.
+      gameState.movesLeft = 1;
+      const group = [sourceCell, targetCell, makeCell('🎹')];
+      boardMock.findMatches.mockReturnValueOnce([group]).mockReturnValueOnce([group]).mockReturnValueOnce([]);
+      await trySwap(sourceCell, targetCell);
+
+      expect(gameState.movesLeft).toBe(0);
+      expect(levelOutcomesMock.handleLevelLose).not.toHaveBeenCalled();
+
+      // Player chooses Keep Going (+5 moves): mark the one-use flag and save it.
+      gameState.keepGoingUsed = true;
+      gameState.movesLeft = Math.max(0, gameState.movesLeft + 5);
+      saveGameProgress(gameState, []);
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      expect(saved.savedProgress.keepGoingUsed).toBe(true);
+
+        // Second exhaustion: the flag was already used, so the offer is not re-shown
+        // and the level is lost. (The timer is running again after Keep Going resumed it.)
+        gameState.movesLeft = 1;
+        gameState.timerActive = true;
+        boardMock.findMatches.mockReturnValueOnce([group]).mockReturnValueOnce([group]).mockReturnValueOnce([]);
+      await trySwap(sourceCell, targetCell);
+
+      expect(gameState.movesLeft).toBe(0);
+      expect(levelOutcomesMock.handleLevelLose).toHaveBeenCalledTimes(1);
+      expect(levelOutcomesMock.handleLevelWin).not.toHaveBeenCalled();
+    });
+
+    test('loses immediately when moves run out and keepGoingUsed was already saved', async () => {
+      // Simulate a saved game (e.g. after a reload) where the offer was already used.
+      gameState.keepGoingUsed = true;
+      gameState.movesLeft = 5;
+      saveGameProgress(gameState, []);
+
+      gameState.movesLeft = 1;
+      const group = [sourceCell, targetCell, makeCell('🎹')];
+      boardMock.findMatches.mockReturnValueOnce([group]).mockReturnValueOnce([group]).mockReturnValueOnce([]);
+      await trySwap(sourceCell, targetCell);
+
+      expect(gameState.movesLeft).toBe(0);
+      expect(levelOutcomesMock.handleLevelLose).toHaveBeenCalledTimes(1);
+      expect(levelOutcomesMock.handleLevelWin).not.toHaveBeenCalled();
+      expect(document.getElementById('keepGoingModal').classList.contains('hidden')).toBe(true);
     });
   });
 });

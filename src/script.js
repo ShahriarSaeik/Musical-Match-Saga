@@ -21,7 +21,7 @@ import {
   leaveForOtherTab,
   restartTimerForLevel
 } from './gameController.js';
-import { STORAGE_KEY, getTimerMode, canSave, saveGameProgress, readStore } from './storage.js';
+import { STORAGE_KEY, getTimerMode, canSave, saveGameProgress } from './storage.js';
 
 
 /* -----------------------------------
