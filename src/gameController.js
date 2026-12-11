@@ -557,7 +557,7 @@ function restoreBoardState(boardState) {
   boardState.forEach((row, i) => {
     row.forEach((entry, j) => {
       const symbol = typeof entry === 'string' ? entry : (entry?.symbol || '');
-      const special = typeof entry === 'object' && entry !== null ? (entry.special || null) : null;
+      const special = symbol && typeof entry === 'object' && entry !== null ? (entry.special || null) : null;
       const cell = document.createElement('div');
       cell.classList.add('cell');
       cell.dataset.row = i;
