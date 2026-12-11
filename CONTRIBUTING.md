@@ -71,6 +71,12 @@ Some issues, like testing with a screen reader or on different phones, need test
 
 If you find a new problem along the way, you're welcome to open a new issue for it.
 
+## Getting credited
+
+Everyone whose pull request is merged is added to [CONTRIBUTORS.md](CONTRIBUTORS.md) by the maintainer. Names are added in batches from the merged pull requests, rather than each contributor editing the file in their own pull request, to avoid merge conflicts when several pull requests are open at once.
+
+If you've helped in another way, such as testing on a device, checking with a screen reader or reporting a bug, mention it on the issue or pull request where you contributed and I can add you too.
+
 ## Images, audio and fonts
 
 Please don't add any images, audio clips or fonts to the project without asking first. Open an issue, or comment on the one you're working on, saying what you'd like to add and where it's from, and wait for my approval before including it in a pull request. Pull requests that add these files without approval won't be merged.

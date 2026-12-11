@@ -1,0 +1,46 @@
+# Contributors
+
+Thank you to everyone who has helped make Musical Match Saga what it is. This includes everyone whose pull request has been merged, as well as everyone who has tested the game, reported bugs and suggested ideas.
+
+Names are GitHub usernames only. The list is kept up to date by the maintainer in batches from merged pull requests, so please don't add your own name in a pull request — see the [contributing guide](CONTRIBUTING.md#getting-credited) for how to be included.
+
+- [@avi-i05](https://github.com/avi-i05)
+- [@bhuwan1321](https://github.com/bhuwan1321)
+- [@biplabmahato](https://github.com/biplabmahato)
+- [@chaser940428-pixel](https://github.com/chaser940428-pixel)
+- [@daichunghy](https://github.com/daichunghy)
+- [@Daronely](https://github.com/Daronely)
+- [@Daytonrad](https://github.com/Daytonrad)
+- [@Deepu59](https://github.com/Deepu59)
+- [@DGrothe-PhD](https://github.com/DGrothe-PhD)
+- [@dharamdan01](https://github.com/dharamdan01)
+- [@Divyanshgupta2580](https://github.com/Divyanshgupta2580)
+- [@emreocell](https://github.com/emreocell)
+- [@fiyinekisola](https://github.com/fiyinekisola)
+- [@flaviomartil](https://github.com/flaviomartil)
+- [@Furox-Art](https://github.com/Furox-Art)
+- [@Gerakaustubh](https://github.com/Gerakaustubh)
+- [@hannahro15](https://github.com/hannahro15)
+- [@harryhawwy69](https://github.com/harryhawwy69)
+- [@HiZhenyu](https://github.com/HiZhenyu)
+- [@jaikishan1234](https://github.com/jaikishan1234)
+- [@kartikbhai23](https://github.com/kartikbhai23)
+- [@KiranSinha872](https://github.com/KiranSinha872)
+- [@lb1192176991-lab](https://github.com/lb1192176991-lab)
+- [@mansipur](https://github.com/mansipur)
+- [@mehmetalikaner](https://github.com/mehmetalikaner)
+- [@MohammedZaid1740](https://github.com/MohammedZaid1740)
+- [@naveenpachahara](https://github.com/naveenpachahara)
+- [@Nishant0121](https://github.com/Nishant0121)
+- [@oakawol](https://github.com/oakawol)
+- [@osimxon-dev](https://github.com/osimxon-dev)
+- [@rohitkumar329](https://github.com/rohitkumar329)
+- [@rponparasakthi](https://github.com/rponparasakthi)
+- [@ShahriarSaeik](https://github.com/ShahriarSaeik)
+- [@techkayacodes](https://github.com/techkayacodes)
+- [@Trideep091](https://github.com/Trideep091)
+- [@trihatmojo](https://github.com/trihatmojo)
+- [@webdesignerorangecounty](https://github.com/webdesignerorangecounty)
+- [@XiaoBeiAjie](https://github.com/XiaoBeiAjie)
+
+If you have helped in another way and would like to be credited, let us know on the issue or pull request where you contributed.
