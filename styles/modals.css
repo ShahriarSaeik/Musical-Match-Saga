@@ -207,6 +207,8 @@
 #otherTabModal h2 { margin-bottom: 12px; color: var(--color-primary); }
 #otherTabModal p { margin-bottom: 24px; }
 
+#keepGoingModal h2 { margin-bottom: 12px; color: var(--color-primary); }
+
 /* =========================
    MODAL BUTTONS
    Both buttons in a modal share one size, border and radius.
@@ -226,6 +228,7 @@
 #gameOverPlayAgainBtn,
 #congratsPlayAgainBtn,
 #otherTabUseThisBtn,
+#keepGoingKeepBtn,
 #cancelHomeBtn,
 #nextLevelHomeBtn,
 #cancelRestartBtn,
@@ -275,7 +278,8 @@
 #cancelRestartBtn,
 #gameOverHomeBtn,
 #congratsHomeBtn,
-#otherTabGoHomeBtn {
+#otherTabGoHomeBtn,
+#keepGoingEndBtn {
   background: transparent;
   color: var(--color-primary-dark);
 }
@@ -287,7 +291,8 @@
   #cancelRestartBtn:hover,
   #gameOverHomeBtn:hover,
   #congratsHomeBtn:hover,
-  #otherTabGoHomeBtn:hover {
+  #otherTabGoHomeBtn:hover,
+  #keepGoingEndBtn:hover {
     background: #f0edff;
     border-color: #8f72dd;
     color: var(--color-primary-dark);
@@ -300,7 +305,8 @@
 #cancelRestartBtn:focus-visible,
 #gameOverHomeBtn:focus-visible,
 #congratsHomeBtn:focus-visible,
-#otherTabGoHomeBtn:focus-visible {
+#otherTabGoHomeBtn:focus-visible,
+#keepGoingEndBtn:focus-visible {
   box-shadow: 0 0 0 3px #d1c4e9;
 }
 
@@ -313,7 +319,8 @@
   #restartLevelModal .modal-actions button,
   #gameOverModal .modal-actions button,
   #congratsModal .modal-actions button,
-  #otherTabModal .modal-actions button {
+  #otherTabModal .modal-actions button,
+  #keepGoingModal .modal-actions button {
     flex: 1 1 0;
     min-width: 100px;
     padding-inline: 12px;
