@@ -233,17 +233,40 @@ export function getSafeSymbol(grid, row, col, SYMBOLS) {
  * @param {Function} getSafeSymbol
  * @param {Function} hasPossibleMoves
  * @param {Function} wireUpCellEvents
+ * @param {{symbol: string, special: string|null}[]} [specialTiles] special pieces to carry over
  */
-export function generateGameBoard(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbol, hasPossibleMoves, wireUpCellEvents) {
+export function generateGameBoard(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbol, hasPossibleMoves, wireUpCellEvents, specialTiles = []) {
+  const specials = specialTiles.filter(tile => tile?.symbol && tile?.special);
+  const positions = [];
+  for (let row = 0; row < BOARD_SIZE; row++) {
+    for (let col = 0; col < BOARD_SIZE; col++) {
+      positions.push({ row, col });
+    }
+  }
   let attempts = 0;
   let hasMove;
+  let hasImmediateMatch;
   do {
     gameBoard.innerHTML = '';
-    const grid = Array.from({ length: BOARD_SIZE }, () => []);
+    const grid = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(null));
+    const specialAt = new Map();
+
+    for (let i = positions.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [positions[i], positions[j]] = [positions[j], positions[i]];
+    }
+    specials.forEach((tile, index) => {
+      const position = positions[index];
+      if (!position) return;
+      grid[position.row][position.col] = tile.symbol;
+      specialAt.set(`${position.row},${position.col}`, tile);
+    });
+
     for (let row = 0; row < BOARD_SIZE; row++) {
       for (let col = 0; col < BOARD_SIZE; col++) {
-        const symbol = getSafeSymbol(grid, row, col, SYMBOLS);
-        grid[row][col] = symbol;
+        const specialTile = specialAt.get(`${row},${col}`);
+        const symbol = specialTile?.symbol || getSafeSymbol(grid, row, col, SYMBOLS);
+        if (!specialTile) grid[row][col] = symbol;
         const cell = document.createElement('div');
         cell.className = 'cell';
         cell.draggable = true;
@@ -252,13 +275,14 @@ export function generateGameBoard(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbol,
         cell.dataset.row = row;
         cell.dataset.col = col;
         gameBoard.appendChild(cell);
-        setTileData(cell, createTile(symbol, null));
+        setTileData(cell, createTile(symbol, specialTile?.special || null));
       }
     }
-    // Check for at least one possible move
+    // Check for at least one possible move and no ready-made matches
     hasMove = hasPossibleMoves(gameBoard, BOARD_SIZE);
+    hasImmediateMatch = findMatchesInGrid(getTileGrid(gameBoard, BOARD_SIZE)).length > 0;
     attempts++;
-  } while (!hasMove && attempts < 20);
+  } while ((!hasMove || hasImmediateMatch) && attempts < 20);
   // Always re-attach listeners after board generation
   if (typeof wireUpCellEvents === 'function') {
     wireUpCellEvents();
@@ -327,7 +351,8 @@ export function reshuffleBoard(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbol, ha
     });
     attempts++;
     if (attempts > 20) {
-      generateGameBoard(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbol, hasPossibleMoves, wireUpCellEvents);
+      const specialTiles = tiles.filter(tile => tile.special);
+      generateGameBoard(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbol, hasPossibleMoves, wireUpCellEvents, specialTiles);
       break;
     }
   } while (!hasPossibleMoves(gameBoard, BOARD_SIZE));
