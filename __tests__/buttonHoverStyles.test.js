@@ -88,6 +88,7 @@ const homeButtons = ['#playBtn', '#howToPlayBtn', '#continueBtn', '#restartGameB
 const modalMainButtons = [
   '#confirmHomeBtn', '#confirmNextLevelBtn', '#confirmRestartBtn',
   '#gameOverPlayAgainBtn', '#congratsPlayAgainBtn', '#otherTabUseThisBtn',
+  '#keepGoingKeepBtn',
 ];
 const modalSecondButtons = [
   '#cancelHomeBtn', '#nextLevelHomeBtn', '#cancelRestartBtn',
