@@ -8,7 +8,7 @@ export const STORAGE_KEY = 'musicalMatchSaga';
 // trigger the "changed in another tab" warning.
 const TIMER_MODE_KEY = 'musicalMatchSaga.timerMode';
 
-function readStore() {
+export function readStore() {
   try {
     const data = localStorage.getItem(STORAGE_KEY);
     const parsed = data ? JSON.parse(data) : null;
@@ -88,7 +88,9 @@ export function saveHighestLevel(level) {
 export function saveGameProgress(gameState, boardState) {
   const parsed = readStore();
 
+  const callerKeepGoing = gameState.keepGoingUsed;
   const existingKeepGoing = parsed.savedProgress?.keepGoingUsed;
+  const keepGoingUsed = typeof callerKeepGoing === 'boolean' ? callerKeepGoing : existingKeepGoing;
 
   parsed.savedProgress = {
     level: gameState.level,
@@ -99,7 +101,7 @@ export function saveGameProgress(gameState, boardState) {
     timer: gameState.timer,
     boardState: boardState,
     timestamp: Date.now(),
-    keepGoingUsed: existingKeepGoing
+    keepGoingUsed
   };
 
   // Save objective counters (e.g., violinLeft, pianoLeft, etc.)

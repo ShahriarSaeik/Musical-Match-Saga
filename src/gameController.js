@@ -482,8 +482,9 @@ function continueSavedGame() {
   }
 
   // Older versions saved the final move before recording the loss. Restart
-  // these saves and persist the repair so subsequent reloads stay playable.
-  if (savedProgress.movesLeft === 0) {
+  // these saves and persist the repair so subsequent reloads stay playable,
+  // but only if the keep-going offer was already handled (keepGoingUsed).
+  if (savedProgress.movesLeft === 0 && savedProgress.keepGoingUsed) {
     gameState.totalScore = Math.max(0, savedProgress.totalScore - savedProgress.score);
     startLevel(savedProgress.level);
     if (!saveLevelStart(gameState.level, gameState.lives, gameState.totalScore, gameState.timerMode)) reportSaveFailureOnce();

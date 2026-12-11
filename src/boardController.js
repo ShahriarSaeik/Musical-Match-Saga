@@ -34,6 +34,7 @@ import { boardEventHandlers } from './boardEventHandlers.js';
 import { autoSaveProgress } from './gameController.js';
 import { readStore } from './storage.js';
 import { announce } from './utils.js';
+import { pauseTimerForModal, resumeTimerAfterModal } from './timer.js';
 
 // These will be injected from script.js
 let gameBoard, movesDisplay, scoreDisplay, totalScoreDisplay;
@@ -182,6 +183,7 @@ export async function trySwap(sourceCell, targetCell) {
     const timedOut = gameState.timerMode !== 'off' && gameState.timer <= 0;
     if (gameState.movesLeft <= 0 || timedOut) {
       if (!timedOut && !isKeepGoingUsed()) {
+        gameState.modalWasRunning = pauseTimerForModal(gameState);
         showKeepGoingModal();
         return;
       }

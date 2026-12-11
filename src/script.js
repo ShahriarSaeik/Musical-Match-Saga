@@ -1,7 +1,8 @@
 // script.js - Application initialization and event binding
 
 import { setBoardControllerDeps } from './boardController.js';
-import { showElement, hideElement } from './utils.js';
+import { showElement, hideElement, announce } from './utils.js';
+import { updateMovesDisplay } from './ui.js';
 import { gameState } from './gameState.js';
 import { pauseTimerForModal, resumeTimerAfterModal, pauseTimer, resumeTimer } from './timer.js';
 import * as dom from './domElements.js';
@@ -20,7 +21,7 @@ import {
   leaveForOtherTab,
   restartTimerForLevel
 } from './gameController.js';
-import { STORAGE_KEY, getTimerMode, canSave, saveGameProgress } from './storage.js';
+import { STORAGE_KEY, getTimerMode, canSave, saveGameProgress, readStore } from './storage.js';
 
 
 /* -----------------------------------
@@ -200,19 +201,22 @@ function bindEvents() {
 if (dom.keepGoingKeepBtn) {
   dom.keepGoingKeepBtn.addEventListener('click', async () => {
     gameState.movesLeft = Math.max(0, gameState.movesLeft + 5);
+    gameState.keepGoingUsed = true;
     updateMovesDisplay(dom.movesDisplay, gameState.movesLeft);
-    const store = readStore();
-    store.savedProgress.keepGoingUsed = true;
     saveGameProgress(gameState, []);
+    const wasRunning = gameState.modalWasRunning;
     hideElement(document.getElementById('keepGoingModal'));
+    gameState.modalWasRunning = false;
+    resumeTimerAfterModal(gameState, wasRunning, restartTimerForLevel);
     announce('+5 moves added. Keep playing.');
   });
 }
 if (dom.keepGoingEndBtn) {
   dom.keepGoingEndBtn.addEventListener('click', async () => {
-    const store = readStore();
-    store.savedProgress.keepGoingUsed = true;
+    gameState.keepGoingUsed = true;
     saveGameProgress(gameState, []);
+    const wasRunning = gameState.modalWasRunning;
+    gameState.modalWasRunning = false;
     const restartLevelModal = document.getElementById('restartLevelModal');
     const confirmRestartBtn = document.getElementById('confirmRestartBtn');
     const confirmNextLevelBtn = document.getElementById('confirmNextLevelBtn');
@@ -220,6 +224,7 @@ if (dom.keepGoingEndBtn) {
     if (gameState.levelComplete) return;
     handleLevelLose(restartLevelModal, confirmRestartBtn, confirmNextLevelBtn);
     hideElement(document.getElementById('keepGoingModal'));
+    resumeTimerAfterModal(gameState, wasRunning, restartTimerForLevel);
   });
 }
 
