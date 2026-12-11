@@ -31,6 +31,61 @@ function toggleNewBest(id, isNewBest) {
     if (line) line.classList.toggle('hidden', !isNewBest);
 }
 
+const WIN_CELEBRATION_NOTES = ['🎵', '🎶', '🎵', '🎶', '🎼', '🎵', '🎶', '✨'];
+const FINAL_CELEBRATION_NOTES = ['🎵', '🎶', '🎼', '✨', '🎉', '🎵', '🎶', '🎺', '🎻', '🎹', '🎶', '🎵', '✨', '🎉'];
+
+function prefersReducedMotion() {
+    return typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function launchWinCelebration(isFinalLevel) {
+    if (typeof document === 'undefined' || !document.body || prefersReducedMotion()) return;
+
+    const symbols = isFinalLevel ? FINAL_CELEBRATION_NOTES : WIN_CELEBRATION_NOTES;
+    const container = document.createElement('div');
+    container.className = `win-celebration${isFinalLevel ? ' win-celebration-final' : ''}`;
+    container.setAttribute('aria-hidden', 'true');
+
+    const baseDurationMs = isFinalLevel ? 1250 : 1000;
+    const stepDelayMs = isFinalLevel ? 35 : 40;
+    const totalCleanupMs = baseDurationMs + symbols.length * stepDelayMs + 100;
+
+    symbols.forEach((symbol, index) => {
+        const note = document.createElement('span');
+        note.className = 'win-celebration-note';
+        note.textContent = symbol;
+        const spread = symbols.length > 1 ? index / (symbols.length - 1) : 0.5;
+        const leftPct = (isFinalLevel ? 12 : 20) + spread * (isFinalLevel ? 76 : 60);
+        const driftPx = (index % 2 === 0 ? -1 : 1) * (14 + (index % 3) * 10);
+        note.style.left = `${leftPct.toFixed(1)}%`;
+        note.style.animationDelay = `${index * stepDelayMs}ms`;
+        note.style.setProperty('--drift-x', `${driftPx}px`);
+        container.appendChild(note);
+    });
+
+    document.body.appendChild(container);
+
+    let remaining = symbols.length;
+    let timerId = null;
+    const cleanup = () => {
+        if (timerId !== null) {
+            window.clearTimeout(timerId);
+            timerId = null;
+        }
+        container.remove();
+    };
+
+    container.addEventListener('animationend', (event) => {
+        event.target?.remove?.();
+        remaining -= 1;
+        if (remaining <= 0) cleanup();
+    });
+
+    timerId = window.setTimeout(cleanup, totalCleanupMs);
+}
+
 // Adds points for moves and seconds left to the score and total score, and updates the display.
 function applyWinBonus() {
     const movesLeft = Math.max(0, Number(gameState.movesLeft) || 0);
@@ -82,6 +137,7 @@ export function handleLevelWin() {
         }
         toggleNewBest('congratsNewBest', isNewBest);
         if (congratsModal) congratsModal.classList.remove('hidden');
+        launchWinCelebration(true);
         announce(isNewBest
             ? `Congratulations! You completed all levels. New best score: ${formatScore(finalScore)}!`
             : `Congratulations! You completed all levels with a total score of ${formatScore(finalScore)}.`);
@@ -110,6 +166,7 @@ export function handleLevelWin() {
     }
     if (nextLevelModal) nextLevelModal.classList.remove('hidden');
     if (confirmNextLevelBtn) confirmNextLevelBtn.classList.remove('hidden');
+    launchWinCelebration(false);
     announce(`Level ${gameState.level} complete! Score: ${formatScore(gameState.score)}. Ready for the next challenge.`);
 }
 
