@@ -16,7 +16,7 @@ import {
   getSafeSymbol,
   hasPossibleMoves,
   generateGameBoard,
-  updateCellClass
+  setTileData
 } from './board.js';
 import { BOARD_SIZE, SYMBOLS, INITIAL_LIVES, TIMER_MODES } from './constants.js';
 import { gameState, isObjectiveKey, setSelectedCell, resetGameState } from './gameState.js';
@@ -560,15 +560,13 @@ function restoreBoardState(boardState) {
       const special = typeof entry === 'object' && entry !== null ? (entry.special || null) : null;
       const cell = document.createElement('div');
       cell.classList.add('cell');
-      cell.textContent = symbol;
-      if (special) cell.dataset.special = special;
       cell.dataset.row = i;
       cell.dataset.col = j;
       cell.draggable = true;
       cell.tabIndex = 0;
       cell.setAttribute('role', 'button');
       dom.gameBoard.appendChild(cell);
-      updateCellClass(cell);
+      setTileData(cell, { symbol, special });
     });
   });
   
