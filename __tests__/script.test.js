@@ -71,7 +71,11 @@ describe('index.html initial state', () => {
     const homeTop = initialDocument.querySelector('.home-top');
     const homeBottom = initialDocument.querySelector('.home-bottom');
     const noscript = initialDocument.querySelector('noscript');
-    const noscriptStyle = initialDocument.querySelector('noscript style');
+    const noscriptStylesheet = initialDocument.querySelector('noscript link[rel="stylesheet"]');
+    const noscriptCss = fs.readFileSync(
+      path.resolve(__dirname, '..', 'styles/noscript.css'),
+      'utf8'
+    );
 
     expect(container.classList.contains('home-active')).toBe(true);
     expect(container.classList.contains('game-active')).toBe(false);
@@ -80,8 +84,10 @@ describe('index.html initial state', () => {
     expect(initialDocument.getElementById('highScoreDisplay').classList.contains('hidden')).toBe(false);
     expect(initialDocument.getElementById('highestLevelDisplay').classList.contains('hidden')).toBe(false);
     expect(noscript.textContent).toContain('Musical Match Saga needs JavaScript');
-    expect(noscriptStyle).not.toBeNull();
-    expect(noscriptStyle.textContent).toMatch(/\.menu\b[\s\S]*display:\s*none/);
+    expect(noscriptStylesheet?.getAttribute('href')).toBe('styles/noscript.css');
+    expect(noscriptCss).toMatch(/\.home-bottom[\s\S]*\.menu[\s\S]*display:\s*none/);
+    expect(html).not.toMatch(/\sstyle\s*=/i);
+    expect(html).not.toMatch(/<style(?:\s|>)/i);
   });
 });
 

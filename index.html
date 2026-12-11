@@ -49,9 +49,6 @@
     <meta name="theme-color" content="#6c5ce7">
     <meta name="color-scheme" content="light">
         <title>Musical Match Saga – Free Music Match-3 Puzzle Game</title>
-        <style>
-            .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
-        </style>
     <script type="application/ld+json">
     {
         "@context": "https://schema.org",
@@ -76,7 +73,7 @@
 </head>
 <body>
     <noscript>
-        <style>.home-bottom, .menu { display: none; }</style>
+        <link rel="stylesheet" href="styles/noscript.css">
         <p class="noscript-message">Musical Match Saga needs JavaScript. Turn it on in your browser settings, then reload the page.</p>
     </noscript>
     <main class="container home-active">
@@ -151,7 +148,7 @@
 
         <!-- KEEP GOING MODAL -->
         <div id="keepGoingModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="keepGoingTitle" aria-describedby="keepGoingDescription">
-            <div class="modal-content" style="text-align:center;">
+            <div class="modal-content">
                 <h2 id="keepGoingTitle">Keep Going?</h2>
                 <p id="keepGoingDescription">You've run out of moves. Keep going with +5 moves or end the level?</p>
                 <div class="modal-actions">
@@ -163,7 +160,7 @@
 
         <!-- RESTART LEVEL MODAL -->
         <div id="restartLevelModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="restartLevelTitle">
-            <div class="modal-content" style="text-align:center;">
+            <div class="modal-content">
                 <button id="closeRestartModal" class="close" aria-label="Close">&times;</button>
                 <h2 id="restartLevelTitle">Restart Level?</h2>
                 <p>Are you sure you want to restart this level?</p>
@@ -176,7 +173,7 @@
 
         <!-- NEXT LEVEL MODAL -->
         <div id="nextLevelModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="nextLevelTitle">
-            <div class="modal-content" style="text-align:center;">
+            <div class="modal-content">
                 <h2 id="nextLevelTitle">Level Complete!</h2>
                 <p>Congratulations! Ready for the next challenge?</p>
                 <p id="levelScore" class="level-score hidden result-score">Score: </p>
@@ -189,7 +186,7 @@
 
         <!-- GAME OVER MODAL -->
         <div id="gameOverModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="gameOver">
-            <div class="modal-content" style="text-align:center;">
+            <div class="modal-content">
                 <h2 id="gameOver">Game Over</h2>
                 <p>You've run out of lives!</p>
                 <p id="gameOverLevel">You reached level 1 of 20</p>
@@ -204,7 +201,7 @@
 
         <!-- CONGRATULATIONS MODAL -->
         <div id="congratsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="congrats">
-            <div class="modal-content" style="text-align:center;">
+            <div class="modal-content">
                 <h2 id="congrats">Congratulations!</h2>
                 <p>You have completed all levels of Musical Match Saga!</p>
                 <p id="congratsFinalScore" class="result-score">Total Score: 0</p>
@@ -239,7 +236,7 @@
 
         <!-- CONFIRM HOME MODAL -->
         <div id="confirmHomeModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirmHomeTitle">
-            <div class="modal-content" style="text-align:center;">
+            <div class="modal-content">
                 <button id="closeConfirmHomeModal" class="close" aria-label="Close">&times;</button>
                 <h2 id="confirmHomeTitle">Go to the home screen?</h2>
                 <p id="confirmHomeText">We'll save your progress so you can carry on later.</p>
@@ -262,7 +259,7 @@
         <!-- CHANGED IN ANOTHER TAB MODAL -->
                  <!-- CHANGED IN ANOTHER TAB MODAL -->
         <div id="otherTabModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="otherTabTitle">
-            <div class="modal-content" style="text-align:center;">
+            <div class="modal-content">
                 <h2 id="otherTabTitle">You're also playing in another tab</h2>
                 <p id="otherTabMessage">Your game was saved in another tab. Which game do you want to keep?</p>
                 <div class="modal-actions">
@@ -273,7 +270,7 @@
         </div>
 
     </main>
-    <footer class="site-footer" style="text-align:center; padding:16px 0; color:#4a4a4a;">
+    <footer class="site-footer">
         <a href="privacy.html">Privacy Policy</a> · <a href="accessibility.html">Accessibility Statement</a>
     </footer>
     <div id="saveFailedNotice" class="save-failed-notice hidden" aria-hidden="true">Couldn't save your progress. Your browser may be blocking storage.</div>
