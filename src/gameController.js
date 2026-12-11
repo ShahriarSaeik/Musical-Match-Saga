@@ -32,7 +32,29 @@ import * as dom from './domElements.js';
    UI STATE
 ----------------------------------- */
 
-export function showMenu() {
+// Hiding a screen drops focus on <body>, so move it onto the new screen.
+// preventScroll keeps the page from jumping.
+function focusOn(element) {
+  if (element && !element.classList.contains('hidden')) {
+    element.focus({ preventScroll: true });
+  }
+}
+
+// Home: Continue if it is showing, otherwise the title.
+function focusHomeScreen() {
+  const continueShowing = dom.continueButton &&
+    !dom.continueButton.classList.contains('hidden');
+  focusOn(continueShowing ? dom.continueButton : dom.heading);
+}
+
+// Level: the level heading, once it holds the right level number.
+function focusLevelScreen() {
+  focusOn(dom.levelDisplay);
+}
+
+// moveFocus is false when the menu is only being refreshed (page load, or a
+// change from another tab) and the player has not left anything behind.
+export function showMenu({ moveFocus = true } = {}) {
   dom.container?.classList.remove('game-active');
   dom.heading?.classList.remove('sr-only');
   showMenuPage(
@@ -110,6 +132,8 @@ export function showMenu() {
 
   // Hide home button on menu
   hideElement(dom.homeBtn);
+
+  if (moveFocus) focusHomeScreen();
 }
 
 export function showGameUI() {
@@ -199,7 +223,7 @@ export function handleSavedGameChangedElsewhere() {
 
   if (!inLevel) {
     // Home screen: refresh Continue, Play, Best Score and Highest Level
-    showMenu();
+    showMenu({ moveFocus: false });
     return;
   }
 
@@ -396,6 +420,7 @@ export function startGame() {
   updateLivesDisplay(dom.livesDisplay, gameState.lives);
 
   startLevel(1);
+  focusLevelScreen();
   return cleared;
 }
 
@@ -405,6 +430,11 @@ export function restartGameFromBeginning() {
 }
 
 export function continueGame() {
+  continueSavedGame();
+  focusLevelScreen();
+}
+
+function continueSavedGame() {
   const savedProgress = loadGameProgress();
   
   if (!savedProgress) {

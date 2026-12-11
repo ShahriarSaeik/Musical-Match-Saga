@@ -126,12 +126,14 @@ describe('gameController flow', () => {
     // Fresh real DOM nodes each test, mirroring index.html's initial classes.
     dom.container = el();
     dom.heading = el();
+    dom.heading.tabIndex = -1; // index.html: <h1 tabindex="-1">
     dom.subtitle = el();
     dom.menu = el();
     dom.gameBoard = el();
     dom.gameBoardContainer = el(true);
     dom.scoreMovesWrapper = el();
     dom.levelDisplay = el(true);
+    dom.levelDisplay.tabIndex = -1; // index.html: #levelDisplay tabindex="-1"
     dom.movesDisplay = el(true);
     dom.scoreDisplay = el(true);
     dom.timerDisplay = el(true);
@@ -141,7 +143,8 @@ describe('gameController flow', () => {
     dom.objectiveCounters = el();
     dom.highScoreDisplay = el(true);
     dom.highestLevelDisplay = el(true);
-    dom.continueButton = el(true);
+    dom.continueButton = document.createElement('button');
+    dom.continueButton.classList.add('hidden');
     dom.restartGameBtn = el(true);
     dom.playButton = el();
     dom.homeBtn = el(true);
@@ -289,6 +292,80 @@ describe('gameController flow', () => {
 
     showMenu();
     expect(dom.container.classList.contains('game-active')).toBe(false);
+  });
+
+  describe('focus moves to the new screen', () => {
+    beforeEach(() => {
+      document.body.append(dom.heading, dom.continueButton, dom.levelDisplay);
+      document.body.focus();
+    });
+    afterEach(() => {
+      document.body.replaceChildren();
+    });
+
+    test('startGame focuses the level heading', () => {
+      startGame();
+      expect(document.activeElement).not.toBe(document.body);
+      expect(document.activeElement).toBe(dom.levelDisplay);
+    });
+
+    test('the level heading already shows the new level when it is focused', () => {
+      gameState.level = 7;
+      dom.levelDisplay.textContent = 'Level 7';
+      let textAtFocus;
+      dom.levelDisplay.addEventListener('focus', () => { textAtFocus = dom.levelDisplay.textContent; });
+      startGame();
+      expect(textAtFocus).toBe('Level 1');
+    });
+
+    test('continueGame focuses the level heading', () => {
+      storageMock.loadGameProgress.mockReturnValue({
+        level: 2, lives: 3, score: 40, totalScore: 100, movesLeft: 5, timer: 20,
+        boardState: validBoard(),
+      });
+      continueGame();
+      expect(document.activeElement).not.toBe(document.body);
+      expect(document.activeElement).toBe(dom.levelDisplay);
+    });
+
+    test('continueGame with no save still ends on the level heading', () => {
+      continueGame();
+      expect(document.activeElement).toBe(dom.levelDisplay);
+    });
+
+    test('showMenu focuses the title when there is no saved game', () => {
+      showGameUI();
+      showMenu();
+      expect(document.activeElement).not.toBe(document.body);
+      expect(document.activeElement).toBe(dom.heading);
+    });
+
+    test('showMenu focuses Continue when it is showing', () => {
+      storageMock.loadGameProgress.mockReturnValue({ level: 2, lives: 3 });
+      showMenu();
+      expect(document.activeElement).toBe(dom.continueButton);
+    });
+
+    test('showMenu with moveFocus false leaves focus where it was', () => {
+      showMenu({ moveFocus: false });
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    test('an other-tab refresh on the home screen does not take focus', () => {
+      handleSavedGameChangedElsewhere();
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    test('Game Over Play Again and Home land on the new screen', () => {
+      dom.gameOverModal.classList.remove('hidden');
+      startGame();
+      expect(document.activeElement).toBe(dom.levelDisplay);
+      expect(dom.gameOverModal.classList.contains('hidden')).toBe(true);
+
+      dom.gameOverModal.classList.remove('hidden');
+      showMenu();
+      expect(document.activeElement).toBe(dom.heading);
+    });
   });
 
   test('restartGameFromBeginning clears progress then starts a new game', () => {

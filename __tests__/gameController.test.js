@@ -30,7 +30,11 @@ describe('gameController', () => {
     ];
     global.document.getElementById = jest.fn((id) => {
       if (ids.includes(id)) {
-        return { classList: { add: jest.fn(), remove: jest.fn() }, style: {} };
+        return {
+          classList: { add: jest.fn(), remove: jest.fn(), contains: jest.fn(() => false) },
+          focus: jest.fn(),
+          style: {},
+        };
       }
       return null;
     });
@@ -43,7 +47,11 @@ describe('gameController', () => {
     // Save original dom object
     originalDom = { ...dom };
     // Mock DOM elements with needed properties
-    const mockEl = () => ({ classList: { add: jest.fn(), remove: jest.fn() }, style: {} });
+    const mockEl = () => ({
+      classList: { add: jest.fn(), remove: jest.fn(), contains: jest.fn(() => false) },
+      focus: jest.fn(),
+      style: {},
+    });
     dom.container = mockEl();
     dom.heading = mockEl();
     dom.subtitle = mockEl();

@@ -218,7 +218,7 @@ function init() {
     timerSelect.addEventListener('change', () => setTimerMode(timerSelect.value));
   }
 
-  showMenu();
+  showMenu({ moveFocus: false });
 
   // key is null when another tab clears all of localStorage
   window.addEventListener('storage', (event) => {
