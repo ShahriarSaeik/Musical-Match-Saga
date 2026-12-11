@@ -437,7 +437,8 @@ export function restartGameFromBeginning() {
 }
 
 export function continueGame() {
-  continueSavedGame();
+  // A reopened Keep Going dialog owns the focus, so skip the level screen.
+  if (continueSavedGame()) return;
   focusLevelScreen();
 }
 
@@ -512,9 +513,15 @@ function continueSavedGame() {
   // (timer paused) instead of leaving a playable-looking board with 0 moves.
   if (savedProgress.movesLeft === 0 && !savedProgress.keepGoingUsed) {
     if (gameState.timerMode === 'off') gameState.timer = 0;
+    // The save was taken while this dialog was open, so the level was in play
+    // behind it. Restore that state before pausing, otherwise
+    // pauseTimerForModal() records nothing as running and
+    // resumeTimerAfterModal() leaves timerActive false after Keep Going, which
+    // makes trySwap() reject every swap even with No timer.
+    gameState.timerActive = true;
     gameState.modalWasRunning = pauseTimerForModal(gameState);
     showKeepGoingModal();
-    return;
+    return true;
   }
   
   // Start timer if needed

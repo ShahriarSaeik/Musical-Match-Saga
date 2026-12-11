@@ -46,7 +46,10 @@ jest.mock('../src/board.js', () => ({
 jest.mock('../src/timer.js', () => ({
   startTimer: jest.fn(),
   stopTimer: jest.fn(),
-  pauseTimerForModal: jest.fn(() => false),
+  // Real modal pause and resume, so a reopened Keep Going dialog records and
+  // restores the timer state exactly as the game does.
+  pauseTimerForModal: jest.requireActual('../src/timer.js').pauseTimerForModal,
+  resumeTimerAfterModal: jest.requireActual('../src/timer.js').resumeTimerAfterModal,
 }));
 
 jest.mock('../src/events.js', () => ({
@@ -536,6 +539,8 @@ describe('gameController flow', () => {
     keepBtn.id = 'keepGoingKeepBtn';
     modal.appendChild(keepBtn);
     document.body.appendChild(modal);
+    // A level screen in the document, so a focus change would be visible.
+    document.body.appendChild(dom.levelDisplay);
     try {
       gameState.timerMode = 'off';
       storageMock.loadGameProgress.mockReturnValue({ ...goodSave(), movesLeft: 0 });
@@ -544,9 +549,30 @@ describe('gameController flow', () => {
 
       expect(gameState.movesLeft).toBe(0);
       expect(modal.classList.contains('hidden')).toBe(false);
+      // The reopened dialog owns the focus: continueGame() must not move it to
+      // the level screen, or keyboard and screen-reader users leave the window.
       expect(document.activeElement).toBe(keepBtn);
+      // The save was taken with the dialog open, so the timer counts as running
+      // behind it; without this Keep Going leaves every swap rejected.
+      expect(gameState.modalWasRunning).toBe(true);
+      expect(gameState.timerActive).toBe(false);
+
+      // The player chooses Keep Going, the way src/script.js handles the click:
+      // +5 moves, then resume with the state recorded when the dialog reopened.
+      gameState.movesLeft += 5;
+      gameState.keepGoingUsed = true;
+      modal.classList.add('hidden');
+      const wasRunning = gameState.modalWasRunning;
+      gameState.modalWasRunning = false;
+      timerMock.resumeTimerAfterModal(gameState, wasRunning, jest.fn());
+
+      // Swaps are playable again: trySwap() rejects a move unless timerActive
+      // is true and moves remain, and No timer levels rely on the same flag.
+      expect(gameState.timerActive).toBe(true);
+      expect(gameState.movesLeft).toBe(5);
     } finally {
       modal.remove();
+      dom.levelDisplay.remove();
     }
   });
 
