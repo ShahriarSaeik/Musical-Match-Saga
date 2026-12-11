@@ -39,6 +39,7 @@ jest.mock('../src/board.js', () => ({
   getSafeSymbol: jest.fn(),
   hasPossibleMoves: jest.fn(() => true),
   generateGameBoard: jest.fn(),
+  setTileData: jest.requireActual('../src/board.js').setTileData,
   updateCellClass: jest.fn(),
 }));
 
@@ -569,6 +570,25 @@ describe('gameController flow', () => {
     expect(dom.gameBoard.children[0].dataset.special).toBe('row-clear');
     expect(dom.gameBoard.children[BOARD_SIZE + 2].textContent).toBe('🎺');
     expect(dom.gameBoard.children[BOARD_SIZE + 2].dataset.special).toBe('color-bomb');
+  });
+
+  test('continueGame rejects a saved empty cell that carries a special', () => {
+    const boardState = validBoard('🎻').map(row => row.map(symbol => ({ symbol, special: null })));
+    boardState[0][0] = { symbol: '', special: 'row-clear' };
+
+    storageMock.loadGameProgress.mockReturnValueOnce({
+      level: 1,
+      lives: 3,
+      score: 10,
+      totalScore: 10,
+      movesLeft: 8,
+      timer: 20,
+      objectives: { alphaLeft: 2 },
+      boardState,
+    });
+    continueGame();
+    expect(boardMock.generateGameBoard).toHaveBeenCalled();
+    expect(dom.gameBoard.querySelectorAll('[data-special]')).toHaveLength(0);
   });
 
   test('restartLevel hides modals and restarts the current level', () => {
