@@ -90,6 +90,7 @@ describe('levelOutcomes', () => {
       timer: nextConfig.timer * TIMER_MODES[timerMode].factor,
       boardState: [],
       objectives: Object.fromEntries(nextConfig.objectives.map(({ label, count }) => [label + 'Left', count])),
+      keepGoingUsed: false,
       timestamp: expect.any(Number)
     });
     expect(isValidSaveExceptBoard(progress)).toBe(true);
@@ -123,6 +124,7 @@ describe('levelOutcomes', () => {
       timer: config.timer * TIMER_MODES[timerMode].factor,
       boardState: [],
       objectives: Object.fromEntries(config.objectives.map(({ label, count }) => [label + 'Left', count])),
+      keepGoingUsed: false,
       timestamp: expect.any(Number)
     });
     expect(isValidSaveExceptBoard(loadGameProgress())).toBe(true);

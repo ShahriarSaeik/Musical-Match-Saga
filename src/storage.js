@@ -8,7 +8,7 @@ export const STORAGE_KEY = 'musicalMatchSaga';
 // trigger the "changed in another tab" warning.
 const TIMER_MODE_KEY = 'musicalMatchSaga.timerMode';
 
-function readStore() {
+export function readStore() {
   try {
     const data = localStorage.getItem(STORAGE_KEY);
     const parsed = data ? JSON.parse(data) : null;
@@ -88,6 +88,10 @@ export function saveHighestLevel(level) {
 export function saveGameProgress(gameState, boardState) {
   const parsed = readStore();
 
+  const callerKeepGoing = gameState.keepGoingUsed;
+  const existingKeepGoing = parsed.savedProgress?.keepGoingUsed;
+  const keepGoingUsed = typeof callerKeepGoing === 'boolean' ? callerKeepGoing : existingKeepGoing;
+
   parsed.savedProgress = {
     level: gameState.level,
     lives: gameState.lives,
@@ -96,7 +100,8 @@ export function saveGameProgress(gameState, boardState) {
     movesLeft: gameState.movesLeft,
     timer: gameState.timer,
     boardState: boardState,
-    timestamp: Date.now()
+    timestamp: Date.now(),
+    keepGoingUsed
   };
 
   // Save objective counters (e.g., violinLeft, pianoLeft, etc.)
@@ -117,7 +122,8 @@ export function saveLevelStart(level, lives, totalScore, timerMode) {
   const progress = {
     level, lives, score: 0, totalScore,
     movesLeft: config.moves,
-    timer: config.timer * (TIMER_MODES[timerMode] || TIMER_MODES.normal).factor
+    timer: config.timer * (TIMER_MODES[timerMode] || TIMER_MODES.normal).factor,
+    keepGoingUsed: false
   };
   config.objectives.forEach(({ label, count }) => {
     progress[label + 'Left'] = count;

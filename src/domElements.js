@@ -55,6 +55,11 @@ export const congratsFinalScore = document.getElementById('congratsFinalScore');
 export const congratsPlayAgainBtn = document.getElementById('congratsPlayAgainBtn');
 export const congratsHomeBtn = document.getElementById('congratsHomeBtn');
 
+// Keep going modal
+export const keepGoingModal = document.getElementById('keepGoingModal');
+export const keepGoingKeepBtn = document.getElementById('keepGoingKeepBtn');
+export const keepGoingEndBtn = document.getElementById('keepGoingEndBtn');
+
 // Confirm home modal
 export const confirmHomeModal = document.getElementById('confirmHomeModal');
 

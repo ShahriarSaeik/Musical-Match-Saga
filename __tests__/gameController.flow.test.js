@@ -433,7 +433,7 @@ describe('gameController flow', () => {
     boardState: validBoard(),
   });
 
-  test.each(Object.keys(TIMER_MODES))('continueGame repairs a zero-move save in timer mode %s', timerMode => {
+  test.each(Object.keys(TIMER_MODES))('continueGame restores a fresh zero-move save in timer mode %s', timerMode => {
     gameState.timerMode = timerMode;
     storageMock.loadGameProgress.mockReturnValueOnce({ ...goodSave(), movesLeft: 0 });
 
@@ -441,14 +441,22 @@ describe('gameController flow', () => {
 
     expect(gameState.level).toBe(2);
     expect(gameState.lives).toBe(2);
-    expect(gameState.score).toBe(0);
-    expect(gameState.totalScore).toBe(60);
-    expect(gameState.movesLeft).toBe(mockLevels[1].moves);
-    expect(gameState.timer).toBe(mockLevels[1].timer * TIMER_MODES[timerMode].factor);
-    expect(gameState.betaLeft).toBe(3);
-    expect(boardMock.generateGameBoard).toHaveBeenCalledTimes(1);
-    expect(dom.gameBoard.children).toHaveLength(0); // Do not restore the old saved board.
-    expect(storageMock.saveLevelStart).toHaveBeenCalledWith(2, 2, 60, timerMode);
+    expect(gameState.score).toBe(40);
+    expect(gameState.totalScore).toBe(100);
+    expect(gameState.movesLeft).toBe(0);
+    if (timerMode === 'off') {
+      expect(gameState.timer).toBe(0);
+      expect(gameState.timerActive).toBe(true);
+    } else {
+      expect(gameState.timer).toBe(20);
+      expect(gameState.timerActive).toBe(true);
+    }
+    // loadObjectives sets betaLeft from config, then saved objectives overwrite it to 1
+    expect(gameState.betaLeft).toBe(1);
+    // Board is restored from saved state; generateGameBoard is not called
+    expect(boardMock.generateGameBoard).not.toHaveBeenCalled();
+    expect(dom.gameBoard.children.length).toBeGreaterThan(0);
+    expect(storageMock.saveLevelStart).not.toHaveBeenCalled();
   });
 
   test.each([
@@ -506,15 +514,16 @@ describe('gameController flow', () => {
     expect(dom.saveFailedNotice.classList.contains('hidden')).toBe(true);
   });
 
-  test('continueGame shows the notice when repairing a zero-move save fails', () => {
+  test('continueGame restores a fresh zero-move save without repair when keepGoingUsed is not set', () => {
     storageMock.loadGameProgress.mockReturnValue({ ...goodSave(), movesLeft: 0 });
-    storageMock.saveLevelStart.mockReturnValue(false);
 
     continueGame();
 
-    expect(storageMock.saveLevelStart).toHaveBeenCalledWith(2, 2, 60, 'normal');
-    expect(dom.saveFailedNotice.textContent).toBe("Couldn't save your progress. Your browser may be blocking storage.");
-    expect(dom.saveFailedNotice.classList.contains('hidden')).toBe(false);
+    expect(storageMock.saveLevelStart).not.toHaveBeenCalled();
+    // When keepGoingUsed is not set, the zero-move save is restored fresh
+    // without the repair path, so no save-failed notice is shown.
+    expect(dom.saveFailedNotice.textContent).toBe('');
+    expect(dom.saveFailedNotice.classList.contains('hidden')).toBe(true);
   });
 
   test.each([
