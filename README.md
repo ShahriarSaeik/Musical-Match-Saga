@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Play now](https://img.shields.io/badge/play-live%20on%20GitHub%20Pages-6c5ce7.svg)][live]
 
-Musical Match Saga is a free match-3 puzzle game with a musical twist, for desktop and mobile browsers. Swap instruments to make rows of three or more, hit each level's targets before you run out of moves or time, and work your way through 20 levels.
+Musical Match Saga is a free match-3 puzzle game with a musical twist, for desktop and mobile browsers. Swap instruments to make rows of three or more, complete each level's objectives before you run out of moves or time, and work your way through 20 levels.
 
 ### ▶ [Play Musical Match Saga][live]
 
@@ -35,7 +35,7 @@ Musical Match Saga is a free match-3 puzzle game with a musical twist, for deskt
 1. Press **Play Game** to start level 1.
 2. Swap two neighbouring tiles to line up 3 or more of the same instrument.
 3. Collect the instruments shown at the top of the screen before you run out of moves or time.
-4. If you run out of moves or time, you lose a life and can try the level again. You start with 5 lives.
+4. The first time you run out of moves in a level, you can choose **Keep Going** for 5 extra moves or end the level. If you run out of time, run out of moves again, or end the level, you lose a life and can try the level again. You start with 5 lives.
 5. Lose all 5 and it's game over: you can play again from level 1 or go back to the home screen.
 6. Your progress is saved as you play. Press **Continue Your Adventure** on the home screen to carry on later.
 
@@ -79,7 +79,10 @@ All tiles cleared by special pieces count toward your level objectives and can t
 ## Features
 
 - 20 levels, each with its own instruments to collect, move limit and timer
+- Special pieces: match 4 in a straight line for a line-clear, 5 for a clear-all, and swap two specials together for even bigger clears (see [Special Pieces](#special-pieces))
+- Keep Going: the first time you run out of moves in a level, take 5 extra moves (once per level)
 - 5 lives, a running total score, and a game over screen with your final score
+- Tile clear, drop and refill animations, plus a musical-note celebration when you win a level
 - Progress saved in your browser, so you can close the game and carry on later
 - Best score updates after every level you win, and highest level reached, both shown on the home screen
 - Plays with a mouse, touch or keyboard, on desktop and mobile
@@ -212,7 +215,7 @@ npm run lint             # check the code with ESLint
 
 The coverage report is written to `coverage/lcov-report/index.html`. Open it in your browser to see coverage by file and line.
 
-The coverage report counts every file in `src/` (see `collectCoverageFrom` in `jest.config.js`), including files no test imports directly, so a new untested file shows up at 0% instead of being left out. Across all of `src/` the tests cover about 96.9% of statements and 87.7% of branches, and `src/script.js`, the entry point, has its own tests in `__tests__/script.test.js`.
+The coverage report counts every file in `src/` (see `collectCoverageFrom` in `jest.config.js`), including files no test imports directly, so a new untested file shows up at 0% instead of being left out. Coverage figures change as tests are added, so rather than quoting an overall figure here, the project aims for at least 90% coverage in every file ([#323](https://github.com/hannahro15/Musical-Match-Saga/issues/323)); run `npm run test:coverage` to see the current numbers. `src/script.js`, the entry point, has its own tests in `__tests__/script.test.js`.
 
 The tests also run automatically on every pull request, and before every deploy.
 
