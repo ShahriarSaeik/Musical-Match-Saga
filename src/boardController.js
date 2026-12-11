@@ -12,7 +12,9 @@ import {
   getTileData,
   setTileData,
   createTile,
-  getSpecialForMatch
+  getSpecialForMatch,
+  prefersReducedMotion,
+  clearDropClasses
 } from './board.js';
 import { updateMovesDisplay, updateScoreDisplay, updateObjectiveCounters, updateTotalScoreDisplay } from './ui.js';
 import { gameState, setSelectedCell } from './gameState.js';
@@ -23,7 +25,9 @@ import {
   SPECIAL_TYPES,
   SPECIAL_TO_LABEL,
   SPECIAL_BONUS,
-  SPECIAL_TILE_BONUS
+  SPECIAL_TILE_BONUS,
+  MATCH_CLEAR_DURATION_MS,
+  TILE_DROP_DURATION_MS
 } from './constants.js';
 import { wireUpCellEvents } from './events.js';
 import { boardEventHandlers } from './boardEventHandlers.js';
@@ -374,12 +378,14 @@ async function resolveAllMatchesAndDrop(swapContext = null) {
       scoreGained += specialBonus;
     }
 
+    const reduceMotion = prefersReducedMotion();
+
     // Mark cleared cells and count them toward objectives (newly spawned specials stay on the board).
     const clearedCellsList = [];
     for (const cell of cellsToClear) {
       if (spawnMap.has(cell)) continue;
       clearedCellsList.push(cell);
-      cell.classList.add('matched');
+      if (!reduceMotion) cell.classList.add('matched');
       const { symbol } = getTileData(cell);
       config.objectives.forEach(obj => {
         if (symbol === obj.symbol) matchedCounts[obj.label]++;
@@ -427,8 +433,10 @@ async function resolveAllMatchesAndDrop(swapContext = null) {
       announce(announcementParts.join(' '));
     }
 
-    await wait(80); // Reduced animation delay for faster match disappearance
-    if (gameState.levelComplete) return { scoreGained, matchedCounts, config };
+    if (!reduceMotion) {
+      await wait(MATCH_CLEAR_DURATION_MS);
+      if (gameState.levelComplete) return { scoreGained, matchedCounts, config };
+    }
 
     for (const cell of cellsToClear) {
       cell.classList.remove('matched');
@@ -440,6 +448,11 @@ async function resolveAllMatchesAndDrop(swapContext = null) {
     }
 
     dropAndRefill(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbol);
+    if (!reduceMotion) {
+      await wait(TILE_DROP_DURATION_MS);
+      clearDropClasses(gameBoard);
+      if (gameState.levelComplete) return { scoreGained, matchedCounts, config };
+    }
     wireUpCellEvents(
       gameBoard,
       BOARD_SIZE,
