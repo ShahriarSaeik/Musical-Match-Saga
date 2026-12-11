@@ -732,4 +732,96 @@ describe('levelOutcomes', () => {
       expect(document.getElementById('gameOverNewBest').classList.contains('hidden')).toBe(false);
     });
   });
+
+  describe('level win celebration', () => {
+    let originalMatchMedia;
+
+    beforeEach(() => {
+      originalMatchMedia = window.matchMedia;
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.runOnlyPendingTimers();
+      jest.useRealTimers();
+      if (originalMatchMedia === undefined) {
+        delete window.matchMedia;
+      } else {
+        window.matchMedia = originalMatchMedia;
+      }
+    });
+
+    test('shows decorative aria-hidden notes without delaying the Level Complete box, then removes them after the animation', () => {
+      document.body.innerHTML = `
+        <div id="nextLevelModal" class="modal hidden">
+          <h2 id="nextLevelTitle"></h2>
+          <p id="levelScore" class="hidden"></p>
+          <button id="confirmNextLevelBtn">Next Level</button>
+        </div>`;
+
+      handleLevelWin();
+
+      // Modal and Next Level button open immediately.
+      expect(document.getElementById('nextLevelModal').classList.contains('hidden')).toBe(false);
+      expect(document.getElementById('confirmNextLevelBtn').classList.contains('hidden')).toBe(false);
+
+      const celebration = document.querySelector('.win-celebration');
+      expect(celebration).not.toBeNull();
+      expect(celebration.getAttribute('aria-hidden')).toBe('true');
+      const notes = celebration.querySelectorAll('.win-celebration-note');
+      expect(notes.length).toBeGreaterThan(0);
+
+      jest.advanceTimersByTime(2000);
+      expect(document.querySelector('.win-celebration')).toBeNull();
+    });
+
+    test('removes celebration elements when animationend fires on every note', () => {
+      handleLevelWin();
+      const celebration = document.querySelector('.win-celebration');
+      expect(celebration).not.toBeNull();
+
+      Array.from(celebration.querySelectorAll('.win-celebration-note')).forEach((note) => {
+        note.dispatchEvent(new Event('animationend', { bubbles: true }));
+      });
+
+      expect(document.querySelector('.win-celebration')).toBeNull();
+    });
+
+    test('shows a bigger celebration on the final level and removes it afterwards', () => {
+      document.body.innerHTML = `
+        <div id="congratsModal" class="modal hidden">
+          <p id="congratsFinalScore"></p>
+          <p id="congratsNewBest" class="hidden"></p>
+        </div>`;
+
+      handleLevelWin();
+      const regularCount = document.querySelectorAll('.win-celebration-note').length;
+      jest.advanceTimersByTime(2000);
+
+      gameState.levelComplete = false;
+      gameState.level = LEVELS.length;
+      handleLevelWin();
+
+      expect(document.getElementById('congratsModal').classList.contains('hidden')).toBe(false);
+      const finalCelebration = document.querySelector('.win-celebration.win-celebration-final');
+      expect(finalCelebration).not.toBeNull();
+      expect(finalCelebration.getAttribute('aria-hidden')).toBe('true');
+      expect(finalCelebration.querySelectorAll('.win-celebration-note').length).toBeGreaterThan(regularCount);
+
+      jest.advanceTimersByTime(2500);
+      expect(document.querySelector('.win-celebration')).toBeNull();
+    });
+
+    test('adds no celebration elements when prefers-reduced-motion is reduce', () => {
+      window.matchMedia = jest.fn(() => ({ matches: true }));
+
+      handleLevelWin();
+      expect(document.querySelector('.win-celebration')).toBeNull();
+
+      gameState.levelComplete = false;
+      gameState.level = LEVELS.length;
+      handleLevelWin();
+      expect(document.querySelector('.win-celebration')).toBeNull();
+    });
+  });
 });
