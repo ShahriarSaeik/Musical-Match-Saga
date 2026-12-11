@@ -30,6 +30,7 @@ jest.mock('../src/gameController.js', () => ({
   useThisTab: jest.fn(),
   leaveForOtherTab: jest.fn(),
   restartTimerForLevel: jest.fn(),
+  autoSaveProgress: jest.fn(),
 }));
 
 let gc;
@@ -186,6 +187,12 @@ describe('script.js entry point', () => {
     byId('gameOverHomeBtn').click();
     expect(gc.hideGameOver).toHaveBeenCalledTimes(2);
     expect(gc.showMenu).toHaveBeenCalledTimes(1);
+  });
+
+  test('Keep Going saves the current board through autoSaveProgress', () => {
+    byId('keepGoingModal').classList.remove('hidden');
+    byId('keepGoingKeepBtn').click();
+    expect(gc.autoSaveProgress).toHaveBeenCalledTimes(1);
   });
 
   test('congratulations modal buttons play again or go to the menu', () => {
