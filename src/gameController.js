@@ -22,7 +22,8 @@ import { BOARD_SIZE, SYMBOLS, INITIAL_LIVES, TIMER_MODES } from './constants.js'
 import { gameState, isObjectiveKey, setSelectedCell, resetGameState } from './gameState.js';
 import { handleLevelLose } from './levelOutcomes.js';
 import { setGameBoardRef, boardEventHandlers } from './boardEventHandlers.js';
-import { startTimer, stopTimer } from './timer.js';
+import { startTimer, stopTimer, pauseTimerForModal } from './timer.js';
+import { showKeepGoingModal } from './boardController.js';
 import { wireUpCellEvents } from './events.js';
 import { showElement, hideElement, announce } from './utils.js';
 import { reportSaveFailureOnce, showNotice, clearProgressOrReport } from './saveFailureNotice.js';
@@ -506,6 +507,15 @@ function continueSavedGame() {
   
   // Update UI
   renderLevel(config);
+
+  // The tab was closed while the Keep Going dialog was open: reopen it
+  // (timer paused) instead of leaving a playable-looking board with 0 moves.
+  if (savedProgress.movesLeft === 0 && !savedProgress.keepGoingUsed) {
+    if (gameState.timerMode === 'off') gameState.timer = 0;
+    gameState.modalWasRunning = pauseTimerForModal(gameState);
+    showKeepGoingModal();
+    return;
+  }
   
   // Start timer if needed
   if (gameState.timerMode === 'off') {

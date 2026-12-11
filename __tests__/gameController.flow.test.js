@@ -46,6 +46,7 @@ jest.mock('../src/board.js', () => ({
 jest.mock('../src/timer.js', () => ({
   startTimer: jest.fn(),
   stopTimer: jest.fn(),
+  pauseTimerForModal: jest.fn(() => false),
 }));
 
 jest.mock('../src/events.js', () => ({
@@ -433,7 +434,7 @@ describe('gameController flow', () => {
     boardState: validBoard(),
   });
 
-  test.each(Object.keys(TIMER_MODES))('continueGame restores a fresh zero-move save in timer mode %s', timerMode => {
+  test.each(Object.keys(TIMER_MODES))('continueGame reopens the Keep Going dialog for a zero-move save in timer mode %s', timerMode => {
     gameState.timerMode = timerMode;
     storageMock.loadGameProgress.mockReturnValueOnce({ ...goodSave(), movesLeft: 0 });
 
@@ -444,12 +445,13 @@ describe('gameController flow', () => {
     expect(gameState.score).toBe(40);
     expect(gameState.totalScore).toBe(100);
     expect(gameState.movesLeft).toBe(0);
+    // The Keep Going dialog reopens with the timer paused instead of
+    // resuming play at 0 moves.
+    expect(gameState.timerActive).toBe(false);
     if (timerMode === 'off') {
       expect(gameState.timer).toBe(0);
-      expect(gameState.timerActive).toBe(true);
     } else {
       expect(gameState.timer).toBe(20);
-      expect(gameState.timerActive).toBe(true);
     }
     // loadObjectives sets betaLeft from config, then saved objectives overwrite it to 1
     expect(gameState.betaLeft).toBe(1);
@@ -524,6 +526,28 @@ describe('gameController flow', () => {
     // without the repair path, so no save-failed notice is shown.
     expect(dom.saveFailedNotice.textContent).toBe('');
     expect(dom.saveFailedNotice.classList.contains('hidden')).toBe(true);
+  });
+
+  test('continueGame reopens the Keep Going dialog for a zero-move save when the tab was closed mid-dialog', () => {
+    const modal = document.createElement('div');
+    modal.id = 'keepGoingModal';
+    modal.classList.add('hidden');
+    const keepBtn = document.createElement('button');
+    keepBtn.id = 'keepGoingKeepBtn';
+    modal.appendChild(keepBtn);
+    document.body.appendChild(modal);
+    try {
+      gameState.timerMode = 'off';
+      storageMock.loadGameProgress.mockReturnValue({ ...goodSave(), movesLeft: 0 });
+
+      continueGame();
+
+      expect(gameState.movesLeft).toBe(0);
+      expect(modal.classList.contains('hidden')).toBe(false);
+      expect(document.activeElement).toBe(keepBtn);
+    } finally {
+      modal.remove();
+    }
   });
 
   test.each([
