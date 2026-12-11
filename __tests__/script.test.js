@@ -30,6 +30,7 @@ jest.mock('../src/gameController.js', () => ({
   useThisTab: jest.fn(),
   leaveForOtherTab: jest.fn(),
   restartTimerForLevel: jest.fn(),
+  autoSaveProgress: jest.fn(),
 }));
 
 let gc;
@@ -70,7 +71,11 @@ describe('index.html initial state', () => {
     const homeTop = initialDocument.querySelector('.home-top');
     const homeBottom = initialDocument.querySelector('.home-bottom');
     const noscript = initialDocument.querySelector('noscript');
-    const noscriptStyle = initialDocument.querySelector('noscript style');
+    const noscriptStylesheet = initialDocument.querySelector('noscript link[rel="stylesheet"]');
+    const noscriptCss = fs.readFileSync(
+      path.resolve(__dirname, '..', 'styles/noscript.css'),
+      'utf8'
+    );
 
     expect(container.classList.contains('home-active')).toBe(true);
     expect(container.classList.contains('game-active')).toBe(false);
@@ -79,8 +84,10 @@ describe('index.html initial state', () => {
     expect(initialDocument.getElementById('highScoreDisplay').classList.contains('hidden')).toBe(false);
     expect(initialDocument.getElementById('highestLevelDisplay').classList.contains('hidden')).toBe(false);
     expect(noscript.textContent).toContain('Musical Match Saga needs JavaScript');
-    expect(noscriptStyle).not.toBeNull();
-    expect(noscriptStyle.textContent).toMatch(/\.menu\b[\s\S]*display:\s*none/);
+    expect(noscriptStylesheet?.getAttribute('href')).toBe('styles/noscript.css');
+    expect(noscriptCss).toMatch(/\.home-bottom[\s\S]*\.menu[\s\S]*display:\s*none/);
+    expect(html).not.toMatch(/\sstyle\s*=/i);
+    expect(html).not.toMatch(/<style(?:\s|>)/i);
   });
 });
 
@@ -186,6 +193,12 @@ describe('script.js entry point', () => {
     byId('gameOverHomeBtn').click();
     expect(gc.hideGameOver).toHaveBeenCalledTimes(2);
     expect(gc.showMenu).toHaveBeenCalledTimes(1);
+  });
+
+  test('Keep Going saves the current board through autoSaveProgress', () => {
+    byId('keepGoingModal').classList.remove('hidden');
+    byId('keepGoingKeepBtn').click();
+    expect(gc.autoSaveProgress).toHaveBeenCalledTimes(1);
   });
 
   test('congratulations modal buttons play again or go to the menu', () => {

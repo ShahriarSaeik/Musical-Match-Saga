@@ -63,6 +63,24 @@ button, select, input {
     display: none !important;
 }
 
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.site-footer {
+    padding: 16px 0;
+    color: #4a4a4a;
+    text-align: center;
+}
+
 /* 7. Accessible Focus Styles (shared, but cell/game-specific in game.css) */
 button:focus-visible,
 [tabindex]:focus-visible,
